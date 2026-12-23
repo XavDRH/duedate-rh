@@ -1,5 +1,5 @@
 import { ajouterAnnees, ajouterJours, ajouterMois, type DateIso } from '../moteur/dates';
-import { ajouterPersonne, marquerFaite, modifierEntreprise, type Contexte, type SaisiePersonne } from './actions';
+import { ajouterPersonne, decider, marquerFaite, modifierEntreprise, type Contexte, type SaisiePersonne } from './actions';
 import { donneesVides, type Donnees } from './modele';
 
 /** Dix personnes fictives, avec des dates calées sur aujourd'hui pour montrer chaque situation. */
@@ -31,7 +31,8 @@ export function suiviDemonstration(aujourdhui: DateIso): Donnees {
     // Les salariés anciens sont repris aujourd'hui ; les autres ont été suivis depuis leur arrivée.
     d = ajouterPersonne(d, p, contexte(p.dernieres ? aujourdhui : p.dateEntree));
   }
-  for (const e of d.echeances.filter(e => e.regleId === 'remise-cdd' || (e.regleId === 'essai-cdd' && e.date < j(-30)) || (e.regleId === 'visite' && e.date < j(-30))))
+  for (const e of d.echeances.filter(e => e.decisionAvant && e.date < j(-30))) d = decider(d, e.id, 'confirmee', e.date, contexte(e.date));
+  for (const e of d.echeances.filter(e => e.regleId === 'remise-cdd' || (e.regleId === 'visite' && e.date < j(-30))))
     d = marquerFaite(d, e.id, e.date < aujourdhui ? e.date : aujourdhui, contexte(aujourdhui));
   return d;
 }
