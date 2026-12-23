@@ -100,10 +100,10 @@ button:disabled{cursor:default;background:var(--trait);color:var(--encre);border
 .groupe h2{font-size:1.15rem;font-weight:600;margin:0 0 .55rem;display:flex;gap:.5rem;align-items:baseline}
 .groupe h2 span{color:var(--encre-2);font:400 .95rem var(--texte);letter-spacing:0}
 .lignes{list-style:none;margin:0;padding:0;background:var(--feuille);border-radius:var(--rayon);overflow:hidden}
-.ligne{display:grid;grid-template-columns:76px minmax(0,1fr) 150px auto;gap:1.1rem;align-items:center;padding:.6rem 1.1rem .6rem 0;border-top:1px solid var(--trait)}
+.ligne{display:grid;grid-template-columns:118px minmax(0,1fr) 150px auto;gap:1.1rem;align-items:center;padding:.6rem 1.1rem .6rem 0;border-top:1px solid var(--trait)}
 .ligne:first-child{border-top:0}
 .date{align-self:stretch;margin:-.6rem 0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--titre);background:var(--classeur-pale)}
-.date strong{font-size:1.6rem;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}
+.date strong{font-size:1.08rem;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}
 .date span{font-size:.86rem;margin-top:.15rem}
 .r .date{background:var(--carmin);color:#fff} .s .date{background:var(--chemise)}
 .quoi{border:0;background:none;text-align:left;padding:.25rem 0;min-width:0}
@@ -170,7 +170,7 @@ button:disabled{cursor:default;background:var(--trait);color:var(--encre);border
 .annonce :disabled,.essais :disabled,.ligne :disabled,.volet :disabled{opacity:.65;cursor:default}
 body:has(dialog[open]){overflow:hidden}
 @media(max-width:760px){
-  .ligne{grid-template-columns:64px minmax(0,1fr);row-gap:.3rem}
+  .ligne{grid-template-columns:104px minmax(0,1fr);row-gap:.3rem}
   .delai,.ligne>.bouton,.ligne>.tampon{grid-column:2;justify-self:start}
   .essais li{grid-template-columns:minmax(0,1fr);gap:.4rem}
   .essais li .bouton{justify-self:start}
@@ -298,3 +298,36 @@ table small,.avertissement,.fiche small{display:block;color:var(--encre-2);font:
 .rubriques .actions{align-items:center;gap:1rem}
 .lien:disabled{opacity:.5;cursor:default}
 @media(max-width:760px){.rubriques li{grid-template-columns:1fr} .onglet{font-size:.95rem}}
+
+/* Import, export et impression */
+a.bouton{text-decoration:none;display:inline-block}
+.volet.importer{width:min(820px,100%)}
+.collage{display:grid;gap:.4rem;margin:1rem 0}
+.collage textarea{width:100%;border:1px solid #6d7b8c;border-radius:8px;padding:.7rem;font:inherit;white-space:pre;overflow:auto;resize:vertical}
+.colonnes{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:.8rem}
+.colonnes label{display:grid;gap:.3rem;align-content:space-between}
+.colonnes span{font-weight:700}
+.colonnes small,.apercu small{display:block;font-weight:400;color:var(--encre-2)}
+.colonnes select,.apercu select{border:1px solid #6d7b8c;border-radius:8px;background:#fff;padding:.45rem .6rem;width:100%}
+.bilan{display:flex;flex-wrap:wrap;gap:.5rem}
+.importer .etiq{margin:0;align-self:start}
+.etiq.erreur{background:var(--carmin-pale);color:var(--carmin)} .etiq.a-confirmer{background:var(--chemise);color:var(--encre)} .etiq.identique{background:var(--page);color:var(--encre-2)}
+.apercu{list-style:none;margin:0;padding:0}
+.apercu li{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:.8rem;padding:.6rem 0;border-top:1px solid var(--trait)}
+.apercu small.erreur{background:none;padding:0;color:var(--carmin)}
+.apercu select{margin-top:.4rem}
+@media(max-width:760px){.apercu li{grid-template-columns:minmax(0,1fr) auto} .apercu .nb{grid-column:1/-1}}
+@media print{
+  @page{margin:14mm}
+  body{background:#fff}
+  .barre{background:none;color:var(--encre);padding:0;min-height:0} .marque span{color:inherit}
+  .onglets,.copie,.installer,.bandeau,.frise,.filtres,.annonce,main .bouton,main>div>.lien,dialog{display:none!important}
+  main{padding:0;max-width:none}
+  .essais{background:none;color:var(--encre);border:2px solid var(--encre)}
+  .essais>p,.essais .limite span,.essais .quoi span{color:var(--encre-2)} .essais .urgent strong{color:inherit}
+  .essais .passe strong,.date,.prio,.etiq{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .lignes{overflow:visible} .ligne,.essais li{break-inside:avoid;grid-template-columns:118px minmax(0,1fr) 150px}
+  .essais li{grid-template-columns:250px minmax(0,1fr)}
+  .groupe h2{break-after:avoid}
+}
+

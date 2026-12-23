@@ -7,7 +7,7 @@
   import { departs, enregistrerRubriques, enregistrerType, estFournie, retablirType, supprimerType, verifierType } from '../donnees/reglages';
   import { ajouterAnnees } from '../moteur/dates';
   import { calculerEcheance, type Decalage, type Repetition } from '../moteur/regles';
-  import { chiffres, court, dureeEnMots, effetEnMots, nom, phraseRegle } from './textes';
+  import { dateFr, dureeEnMots, effetEnMots, nom, phraseRegle } from './textes';
 
   let { type, fermer, versEntreprise }: { type?: TypeEcheance; fermer: () => void; versEntreprise: () => void } = $props();
   const NOUVELLE = 'nouvelle-date';
@@ -190,8 +190,8 @@
           {#if depart === NOUVELLE}<p class="source">Cette date s'ajoutera à la fiche de chaque personne. Il suffira de la remplir pour créer l'échéance.</p>{/if}
           {#if exemple}
             <div class="exemple" aria-live="polite">
-              <span>Exemple pour {exemple.qui}. {exemple.nomDepart.charAt(0).toUpperCase() + exemple.nomDepart.slice(1)} : {chiffres(exemple.debut)}</span>
-              <strong>{court(exemple.date)} {exemple.date.slice(0, 4)}</strong>
+              <span>Exemple pour {exemple.qui}. {exemple.nomDepart.charAt(0).toUpperCase() + exemple.nomDepart.slice(1)} : {dateFr(exemple.debut)}</span>
+              <strong>{dateFr(exemple.date)}</strong>
               {#if rythme !== 'aucune' && intervalle}<span>puis tous les {dureeEnMots({ valeur: intervalle, unite: uniteIntervalle })}</span>{/if}
             </div>
           {/if}
@@ -220,7 +220,7 @@
         {#if erreurs.actions}<small class="erreur" role="alert">{erreurs.actions}</small>{/if}
         {#if modele.source}
           <h3>Source</h3>
-          <p class="source">{modele.source}. {#if modele.verifieeLe}Vérifiée le {chiffres(modele.verifieeLe)}.{/if} Votre convention collective peut prévoir autre chose.</p>
+          <p class="source">{modele.source}. {#if modele.verifieeLe}Vérifiée le {dateFr(modele.verifieeLe)}.{/if} Votre convention collective peut prévoir autre chose.</p>
         {/if}
         <div class="pied">
           {#if effet}<div class="effet" role="status"><strong>{effet}.</strong> Celles déjà traitées et les dates que vous avez modifiées ne bougeront pas.</div>{/if}

@@ -4,10 +4,11 @@
   import { marquerFaite } from '../donnees/actions';
   import type { EcheanceSuivie } from '../donnees/modele';
   import { ajouterJours, ecartJours } from '../moteur/dates';
-  import { aPreparer, court, dateLongue, delaiEnMots, nom, phraseDuJour, traitee } from './textes';
+  import { aPreparer, dateFr, delaiEnMots, jourEtDate, nom, phraseDuJour, traitee } from './textes';
   import Frise from './Frise.svelte';
   import Ligne from './Ligne.svelte';
   import Volet from './Volet.svelte';
+  import Exporter from './Exporter.svelte';
 
   let { formulaireOuvert = $bindable(false) } = $props();
   const d = $derived(magasin.donnees!);
@@ -20,6 +21,7 @@
   let semaine = $state<string | null>(null);
   let filtres = $state(['', '', '']);
   let historique = $state(false);
+  let exporter = $state(false);
   let developpe = $state(false);
   let session = $state.raw<string[]>([]);
   const toutes = $derived(d.echeances.filter(e => !e.personneId || personnes.has(e.personneId))
@@ -60,6 +62,16 @@
     return { essais, groupes, anciennes, phrase: phrase.split(', ') };
   });
 
+  // Ce que l'écran montre, essais compris : c'est ce qui s'exporte et s'imprime.
+  const affichees = $derived([...bilan.essais, ...bilan.groupes.flatMap(g => g.lignes)].sort((a, b) => a.date.localeCompare(b.date)));
+  async function imprimer() {
+    const avant = developpe;
+    developpe = true;
+    await tick();
+    window.print();
+    developpe = avant;
+  }
+
   function ouvrir(id: string | null) {
     origine = document.activeElement as HTMLElement;
     selection = id;
@@ -97,9 +109,12 @@
 <div class="tete">
   <div>
     <h1 tabindex="-1">{#each bilan.phrase as partie, i}{i ? ', ' : ''}<span class={partie.endsWith('en retard') ? 'retard-txt' : ''}>{partie}</span>{/each}</h1>
-    <p>{dateLongue(jour, true)}</p>
+    <p>{jourEtDate(jour)}</p>
   </div>
-  <button class="bouton" disabled={magasin.mode !== 'ecriture'} onclick={() => ouvrir(null)}>Ajouter une échéance</button>
+  <div class="actions">
+    {#if toutes.length}<button class="bouton leger" onclick={() => exporter = formulaireOuvert = true}>Exporter</button>{/if}
+    <button class="bouton" disabled={magasin.mode !== 'ecriture'} onclick={() => ouvrir(null)}>Ajouter une échéance</button>
+  </div>
 </div>
 
 {#if bilan.essais.length}
@@ -114,15 +129,15 @@
         <li>
           <div class={['limite', jours < 0 ? 'passe' : jours <= 7 ? 'urgent' : '']}>
             {#if e.date < jour}
-              <strong>Essai terminé</strong><br><span>depuis le {court(e.date)}</span>
+              <strong>Essai terminé</strong><br><span>depuis le {dateFr(e.date)}</span>
             {:else if jours < 0}
-              <strong>Délai dépassé</strong><br><span>il fallait décider d'ici le {court(limite)}</span>
+              <strong>Délai dépassé</strong><br><span>il fallait décider d'ici le {dateFr(limite)}</span>
             {:else}
-              <strong>Décidez d'ici le {court(limite)}</strong><span>{delaiEnMots(jours)}</span>
+              <strong>Décidez d'ici le {dateFr(limite)}</strong><span>{delaiEnMots(jours)}</span>
             {/if}
           </div>
           <button class="quoi" data-id={e.id} onclick={() => ouvrir(e.id)}>
-            <strong>{nom(p)}</strong><span>{p.contrat}{p.service ? ', ' + p.service : ''}{#if e.date >= jour}. Fin de l'essai le {court(e.date)}{/if}</span>
+            <strong>{nom(p)}</strong><span>{p.contrat}{p.service ? ', ' + p.service : ''}{#if e.date >= jour}. Fin de l'essai le {dateFr(e.date)}{/if}</span>
           </button>
           <button class="bouton" disabled={magasin.mode !== 'ecriture'} onclick={() => ouvrir(e.id)}>Décider</button>
         </li>
@@ -184,6 +199,8 @@
   </button>
 {/if}
 
-{#if formulaireOuvert}
+{#if exporter}
+  <Exporter echeances={affichees} filtre={!!semaine || criteres.some(Boolean)} {imprimer} fermer={() => exporter = formulaireOuvert = false} />
+{:else if formulaireOuvert}
   <Volet e={choisie} p={choisie && personne(choisie)} {fermer} {retenir} />
 {/if}

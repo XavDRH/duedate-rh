@@ -4,7 +4,9 @@
   import { appliquerConfiguration, exporterConfiguration, lireConfiguration, type Configuration } from '../donnees/configuration';
   import type { Reglages } from '../donnees/modele';
   import { modifierReglages } from '../donnees/reglages';
-  import { effetEnMots } from './textes';
+  import { effetEnMots, horodatage } from './textes';
+  import { telecharger } from './fichiers';
+  import { ADRESSE_AVIS, lienAvis, messageAvis, VERSION_APPLICATION } from '../application/avis';
 
   const JOURS = [[1, 'Lundi'], [2, 'Mardi'], [3, 'Mercredi'], [4, 'Jeudi'], [5, 'Vendredi'], [6, 'Samedi'], [0, 'Dimanche']] as const;
   const d = $derived(magasin.donnees!);
@@ -45,13 +47,7 @@
     } catch { erreur = 'Choisissez une image PNG, JPEG ou WebP lisible.'; }
   }
 
-  function exporter() {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([exporterConfiguration(d)], { type: 'application/json' }));
-    a.download = 'Configuration DueDate RH ' + magasin.aujourdhui + '.json';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-  }
+  const exporter = () => telecharger(exporterConfiguration(d), 'Configuration DueDate RH ' + horodatage() + '.json', 'application/json');
 
   async function lire() {
     const f = fichier.files?.[0];
@@ -118,4 +114,15 @@
     {/if}
   </fieldset>
   {#if erreur}<p class="erreur" role="alert">{erreur}</p>{/if}
+  {#if ADRESSE_AVIS}
+    <section class="carte">
+      <h2>Donner mon avis</h2>
+      <p>Votre messagerie s'ouvre avec un message préparé. Vous pouvez le modifier, et c'est vous qui l'envoyez. Aucune donnée de votre suivi n'y figure.</p>
+      <div class="actions">
+        <a class="bouton" href={lienAvis()}>Donner mon avis</a>
+        <button class="bouton leger" onclick={() => navigator.clipboard.writeText(ADRESSE_AVIS + '\n\n' + messageAvis())}>Copier l'adresse et le message</button>
+      </div>
+    </section>
+  {/if}
+  <p class="source">DueDate RH, version {VERSION_APPLICATION}</p>
 </div>

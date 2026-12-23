@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite';
+import paquet from './package.json' with { type: 'json' };
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { VitePWA } from 'vite-plugin-pwa';
 
@@ -6,6 +7,7 @@ const politique = "default-src 'self'; connect-src 'self'; img-src 'self' data:;
 
 export default defineConfig({
   base: './',
+  define: { __VERSION__: JSON.stringify(paquet.version) },
   plugins: [
     svelte(),
     {

@@ -7,7 +7,7 @@
   import { ajouterAnnees } from '../moteur/dates';
   import { calculerEcheance } from '../moteur/regles';
   import { premiereOccurrence } from '../moteur/suivi';
-  import { court, nom } from './textes';
+  import { dateFr, nom } from './textes';
   import RetourAbsence from './RetourAbsence.svelte';
 
   let { personne, fermer }: { personne?: Personne; fermer: () => void } = $props();
@@ -174,7 +174,7 @@
             <p class="source">Cette personne est là depuis plus d'un an. Indiquez ce que vous savez : la suite se calcule à partir de là. Laissez vide si vous ne savez pas.</p>
             <div class="connues">
               {#each reprises as { t, suite } (t.id)}
-                <label><span>{t.libelle}{#if suite}<small>Prochaine échéance : {court(suite)} {suite.slice(0, 4)}{suite < magasin.aujourdhui ? ', en retard' : ''}</small>{/if}</span>
+                <label><span>{t.libelle}{#if suite}<small>Prochaine échéance : {dateFr(suite)}{suite < magasin.aujourdhui ? ', en retard' : ''}</small>{/if}</span>
                   <input type="date" min={s.dateEntree} max={magasin.aujourdhui} bind:value={s.dernieres[t.id]} /></label>
               {/each}
             </div>

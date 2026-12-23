@@ -1,4 +1,4 @@
-import { type DateIso } from '../moteur/dates';
+import { dateFr, type DateIso } from '../moteur/dates';
 import type { Categorie } from '../moteur/essai';
 import { ajouterPersonne, modifierPersonne, verifierPersonne, type Contexte, type SaisiePersonne } from './actions';
 import { dateValide, typesActifs, valeurValide, type Donnees, type Personne } from './modele';
@@ -150,7 +150,7 @@ export function preparer(d: Donnees, tableau: string[][], colonnes: string[], au
     if (saisie.contrat === 'CDI' && !saisie.categorie && !remarques.some(r => r.startsWith('Catégorie'))) remarques.push('Sans catégorie, la fin d’essai ne sera pas calculée.');
     if (!existante) return { numero, nom, etat: 'nouvelle', saisie, erreurs, remarques };
     if (!sure) {
-      remarques.unshift('Une personne du même nom existe, entrée le ' + existante.dateEntree.split('-').reverse().join('/') + '.');
+      remarques.unshift('Une personne du même nom existe, entrée le ' + dateFr(existante.dateEntree) + '.');
       return { numero, nom, etat: 'a-confirmer', id, saisie, erreurs, remarques };
     }
     const trier = (v: object) => JSON.stringify(Object.entries(v).filter(([, x]) => x !== undefined).map(([k, x]) => [k, typeof x === 'object' ? Object.entries(x as object).sort() : x]).sort());

@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { EcheanceSuivie } from '../donnees/modele';
-  import { court, semaines } from './textes';
+  import { dateFr, semaines } from './textes';
   import { magasin } from '../application/magasin.svelte';
   import { ajouterJours } from '../moteur/dates';
 
@@ -33,7 +33,7 @@
       <div class="mois" style:grid-column={'span ' + calendrier.filter(s => s.mois === m).length}>{m}</div>
     {/each}
     {#each colonnes as col, i}
-      {const libelle = $derived(i === 0 ? (col.nombre ? 'à traiter' : 'rien') : i === 1 ? 'cette semaine' : 'du ' + court(col.debut))}
+      {const libelle = $derived(i === 0 ? (col.nombre ? 'à traiter' : 'rien') : i === 1 ? 'cette semaine' : 'du ' + dateFr(col.debut))}
       <button class={['sem', { ici: i === 1 }]} aria-pressed={semaine === col.debut}
         aria-label={(i ? libelle : 'En retard') + ', ' + col.nombre + ' échéance' + (col.nombre > 1 ? 's' : '')}
         onclick={() => semaine = semaine === col.debut ? null : col.debut}>

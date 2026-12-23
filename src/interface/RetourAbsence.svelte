@@ -3,7 +3,7 @@
   import type { Personne } from '../donnees/modele';
   import { creerRetour, entretienRecent, visiteRepriseRequise } from '../donnees/reglages';
   import { ajouterJours } from '../moteur/dates';
-  import { court } from './textes';
+  import { dateFr } from './textes';
 
   // Les réponses restent dans cet écran : seules les échéances sont enregistrées, sans motif.
   let { p, fermer, annuler }: { p: Personne; fermer: () => void; annuler: () => void } = $props();
@@ -45,8 +45,8 @@
       <p class="source">Pour un arrêt délivré avant le 14 juin 2026, l'ancienne règle s'applique : ajoutez l'échéance à la main.</p>
     </div>
     <div class="exemple" aria-live="polite">
-      {#if reprise && visite}<span>Visite de reprise, au plus tard</span><strong>{court(ajouterJours(reprise, 8))} {ajouterJours(reprise, 8).slice(0, 4)}</strong>{/if}
-      {#if reprise && entretien}<span>Entretien de parcours à proposer</span><strong>{court(reprise)} {reprise.slice(0, 4)}</strong>{/if}
+      {#if reprise && visite}<span>Visite de reprise, au plus tard</span><strong>{dateFr(ajouterJours(reprise, 8))}</strong>{/if}
+      {#if reprise && entretien}<span>Entretien de parcours à proposer</span><strong>{dateFr(reprise)}</strong>{/if}
       {#if (s.maternite || conge) && recent}<span>Un entretien a eu lieu dans les 12 mois précédents : il n'est pas à refaire.</span>{/if}
       {#if !visite && !entretien && !((s.maternite || conge) && recent)}<span>{s.dispense && situation ? 'La visite de reprise n’est pas requise.' : 'Aucune échéance à créer pour l’instant.'}</span>{/if}
     </div>

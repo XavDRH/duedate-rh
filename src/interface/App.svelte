@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { registerSW } from 'virtual:pwa-register';
   import { magasin } from '../application/magasin.svelte';
+  import { lienAvis } from '../application/avis';
   import Accueil from './Accueil.svelte';
   import Copies from './Copies.svelte';
   import Entreprise from './Entreprise.svelte';
@@ -130,6 +131,13 @@
   </div>
 {/if}
 
+{#if magasin.inviterAvis}
+  <div class="bandeau" role="status">
+    DueDate RH vous est-il utile ? Votre avis aide à l'améliorer.
+    <a class="bouton" href={lienAvis()} onclick={() => magasin.fermerAvis()}>Donner mon avis</a>
+    <button class="lien" onclick={() => magasin.fermerAvis()}>Non merci</button>
+  </div>
+{/if}
 {#if magasin.rappel}
   <div class="bandeau" role="status">
     Pensez à enregistrer une copie de votre suivi.

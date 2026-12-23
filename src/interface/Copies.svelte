@@ -4,6 +4,7 @@
   import { chiffrer, creerCle, dechiffrer, MotDePasseIncorrect } from '../donnees/chiffrement';
   import { examinerFichier } from '../donnees/copie';
   import type { LienCopie } from '../donnees/memoire';
+  import { dateFr, horodatage } from './textes';
 
   const types = [{ description: 'Suivi DueDate RH', accept: { 'application/octet-stream': ['.duedate'] } }];
   type Acces = {
@@ -16,11 +17,9 @@
   let numero = 0;
 
   function nouveauNom() {
-    const date = new Date();
-    const locale = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
-    const horodatage = locale.toISOString().slice(0, 16).replace('T', ' ').replace(':', 'h');
-    numero = horodatage === minute ? numero + 1 : 1;
-    minute = horodatage;
+    const maintenant = horodatage();
+    numero = maintenant === minute ? numero + 1 : 1;
+    minute = maintenant;
     const base = 'Suivi DueDate RH ' + minute;
     if (numero === 1 && magasin.fichier?.name === base + '.duedate') numero++;
     return base + (numero > 1 ? ' (' + numero + ')' : '') + '.duedate';
@@ -215,7 +214,7 @@
           <button class="bouton leger" disabled={lecture} onclick={() => ouvrir()}>Ouvrir ma copie</button>
         {/if}
       </div>
-      {#if magasin.derniereCopie}<p>Dernière copie manuelle le {magasin.derniereCopie.split('-').reverse().join('/')}.</p>{/if}
+      {#if magasin.derniereCopie}<p>Dernière copie manuelle le {dateFr(magasin.derniereCopie)}.</p>{/if}
       <h3>Conservation sur ce poste</h3>
       <p>{magasin.persistant ? 'Le navigateur a accepté de conserver votre suivi.' : 'Le navigateur ne garantit pas la conservation de votre suivi. Gardez une copie à part.'}</p>
     {:else if etape === 'emplacement'}

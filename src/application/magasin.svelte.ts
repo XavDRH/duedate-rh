@@ -3,6 +3,7 @@ import { ecrireCopie, type EtatCopie } from '../donnees/copie';
 import { ouvrirMemoire, type LienCopie, type Memoire } from '../donnees/memoire';
 import { ErreurFormat, lireDonnees, VERSION, type Donnees } from '../donnees/modele';
 import { ajouterJours } from '../moteur/dates';
+import { ADRESSE_AVIS } from './avis';
 
 declare global {
   interface FileSystemFileHandle {
@@ -28,11 +29,13 @@ let lien = $state.raw<LienCopie | null>(null);
 let exclusif = $state(false);
 let derniereCopie = $state('');
 let debutSuivi = $state('');
+let avisVu = $state(false);
 
 function lireRappel() {
   if (!donnees || donnees.demonstration) return;
   const cle = 'duedate-rh.' + donnees.jeu;
   try {
+    avisVu = localStorage.getItem('duedate-rh.avis') === 'vu';
     derniereCopie = localStorage.getItem(cle + '.copie') ?? '';
     debutSuivi = localStorage.getItem(cle + '.debut') ?? aujourdhui;
     localStorage.setItem(cle + '.debut', debutSuivi);
@@ -284,6 +287,14 @@ export const magasin = {
   get fichier() { return lien?.fichier; },
   get restaurationPossible() { return exclusif && erreur === 'illisible'; },
   get derniereCopie() { return derniereCopie; },
+  /** Une seule invitation à donner son avis, après 30 jours d'usage. */
+  get inviterAvis() {
+    return !!ADRESSE_AVIS && !avisVu && mode === 'ecriture' && !!debutSuivi && !donnees?.demonstration && ajouterJours(debutSuivi, 30) <= aujourdhui;
+  },
+  fermerAvis() {
+    avisVu = true;
+    try { localStorage.setItem('duedate-rh.avis', 'vu'); } catch { /* L'invitation reviendra, sans gravité. */ }
+  },
   get rappel() {
     const date = derniereCopie || debutSuivi;
     return mode === 'ecriture' && !lien && !donnees?.demonstration && !!date && ajouterJours(date, 7) <= aujourdhui;

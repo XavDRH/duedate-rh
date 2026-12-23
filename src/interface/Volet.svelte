@@ -4,8 +4,9 @@
   import { ajusterDate, classerSansObjet, cocherAction, decider, marquerFaite, renouvelerEssai, reporter, retablirDate } from '../donnees/actions';
   import type { EcheanceSuivie, Personne } from '../donnees/modele';
   import { ecartJours } from '../moteur/dates';
-  import { couleur, court, delaiEnMots, explication, jourJournal, nom, traitee } from './textes';
+  import { couleur, dateFr, delaiEnMots, explication, jourJournal, nom, traitee } from './textes';
   import FormulaireEcheance from './FormulaireEcheance.svelte';
+  import Exporter from './Exporter.svelte';
 
   let { e, p, fermer, retenir }: {
     e?: EcheanceSuivie; p?: Personne; fermer: () => void; retenir: (id: string) => void;
@@ -13,7 +14,6 @@
   const d = $derived(magasin.donnees!);
   const lecture = $derived(magasin.mode !== 'ecriture');
   const termine = $derived(e && e.date < magasin.aujourdhui);
-  const finPhrase = (date: string) => court(date).replace(/\.$/, '') + '.';
   const renouvelable = $derived(!termine && p?.contrat === 'CDI' && !e?.essaiRenouvele &&
     p.categorie && d.entreprise.essais[p.categorie]?.renouvellement !== 'non');
   const historique = $derived(d.journal.filter(l => l.echeanceId === e?.id).reverse());
@@ -22,6 +22,7 @@
   let action = $state('');
   let date = $state('');
   let motif = $state('');
+  let agenda = $state(false);
   let erreur = $state('');
   let attente = $state(false);
   const bloqué = $derived(lecture || attente);
@@ -113,8 +114,8 @@
   {:else}
     {const jours = $derived(ecartJours(magasin.aujourdhui, e.date))}
     <div class={['gros', !traitee(e) && couleur(jours)]}>
-      <strong>{court(e.date)} {e.date.slice(0, 4)}</strong>
-      <span>{e.realiseeLe ? 'Fait le ' + court(e.realiseeLe) : traitee(e) ? 'Sans objet' : delaiEnMots(jours)}</span>
+      <strong>{dateFr(e.date)}</strong>
+      <span>{e.realiseeLe ? 'Fait le ' + dateFr(e.realiseeLe) : traitee(e) ? 'Sans objet' : delaiEnMots(jours)}</span>
     </div>
     {#if e.note}<p>{e.note}</p>{/if}
     {#if !traitee(e)}
@@ -122,11 +123,11 @@
         <h3>Quelle est votre décision ?</h3>
         <p class="source">
           {#if termine}
-            L'essai est terminé depuis le {finPhrase(e.date)} S'il n'a pas été rompu avant, le contrat se poursuit normalement.
+            L'essai est terminé depuis le {dateFr(e.date)}. S'il n'a pas été rompu avant, le contrat se poursuit normalement.
           {:else if e.decisionAvant < magasin.aujourdhui}
-            Le délai de prévenance n'est plus entier depuis le {finPhrase(e.decisionAvant)} Vérifiez les conséquences avant de rompre l'essai.
+            Le délai de prévenance n'est plus entier depuis le {dateFr(e.decisionAvant)}. Vérifiez les conséquences avant de rompre l'essai.
           {:else}
-            Pour rompre l'essai en respectant le délai de prévenance, prévenez la personne au plus tard le {finPhrase(e.decisionAvant)}
+            Pour rompre l'essai en respectant le délai de prévenance, prévenez la personne au plus tard le {dateFr(e.decisionAvant)}.
           {/if}
         </p>
         {#if termine}<p class="source">Choisissez « Essai rompu » uniquement pour une rupture à une date antérieure ou égale à la fin de l'essai.</p>{/if}
@@ -159,7 +160,7 @@
       {explication(d, e, p)}
       {#if e.ajusteeManuellement}
         Date choisie par vous.
-        {#if e.dateCalculee}Le calcul donnait le {court(e.dateCalculee)} {e.dateCalculee.slice(0, 4)}.{/if}
+        {#if e.dateCalculee}Le calcul donnait le {dateFr(e.dateCalculee)}.{/if}
       {:else if e.statut === 'reporte'}Échéance reportée. {e.motif ?? ''}{/if}
       {#if !traitee(e) && !action}
         <button class="lien" disabled={bloqué} onclick={() => choisir('modifier')}>{e.ajusteeManuellement ? 'Modifier' : 'modifier'} la date</button>{#if e.ajusteeManuellement && e.dateCalculee}
@@ -168,6 +169,7 @@
     </p>
     {#if action === 'modifier'}{@render formulaire()}
     {:else if !action && erreur}<p class="erreur" role="alert">{erreur}</p>{/if}
+    {#if !traitee(e)}<p><button class="lien" onclick={() => agenda = true}>Ajouter à mon calendrier</button></p>{/if}
     <h3>Historique</h3>
     <ul class="histo">
       {#each historique as ligne}
@@ -176,3 +178,4 @@
     </ul>
   {/if}
 </dialog>
+{#if agenda && e}<Exporter echeances={[e]} filtre={false} fermer={() => agenda = false} />{/if}

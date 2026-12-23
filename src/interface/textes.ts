@@ -1,29 +1,27 @@
-import { ajouterJours, ecartJours, type DateIso } from '../moteur/dates';
+import { ajouterJours, dateFr, ecartJours, type DateIso } from '../moteur/dates';
 import { essaiDe, fiche, traitee, type Effet } from '../donnees/actions';
 import { typeDe, type Donnees, type EcheanceSuivie, type Personne, type TypeEcheance } from '../donnees/modele';
 import { departs } from '../donnees/reglages';
 import type { Decalage } from '../moteur/regles';
-export { traitee };
+export { dateFr, traitee };
 
-const mois = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 const pluriel = (n: number, mot: string) => n + ' ' + mot + (n > 1 ? 's' : '');
+const majuscule = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export const nom = (p: Personne) => p.prenom + ' ' + p.nom;
 export const couleur = (jours: number) => jours < 0 ? 'r' : jours <= 7 ? 's' : 'n';
 
-export function court(date: DateIso) {
-  const jour = Number(date.slice(-2));
-  return (jour === 1 ? '1er' : jour) + ' ' + mois[Number(date.slice(5, 7)) - 1];
-}
+const jourLocal = (instant: Date) => new Date(instant.getTime() - instant.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+export const jourJournal = (quand: string) => dateFr(jourLocal(new Date(quand)));
 
-export function jourJournal(quand: string) {
-  const date = new Date(quand);
-  return court(new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10));
-}
+/** « Mercredi 23/12/2026 » */
+export const jourEtDate = (date: DateIso) =>
+  majuscule(new Date(date).toLocaleDateString('fr-FR', { weekday: 'long', timeZone: 'UTC' })) + ' ' + dateFr(date);
+const nomDuMois = (date: DateIso) => majuscule(new Date(date).toLocaleDateString('fr-FR', { month: 'long', timeZone: 'UTC' }));
 
-export function dateLongue(date: DateIso, complete = false) {
-  const texte = new Date(date).toLocaleDateString('fr-FR', complete
-    ? { dateStyle: 'full', timeZone: 'UTC' } : { month: 'long', timeZone: 'UTC' });
-  return texte.charAt(0).toUpperCase() + texte.slice(1);
+/** Date et heure pour un nom de fichier, où la barre oblique est interdite : « 23-12-2026 18h47 ». */
+export function horodatage(instant = new Date()): string {
+  const [heures, minutes] = [instant.getHours(), instant.getMinutes()].map(v => String(v).padStart(2, '0'));
+  return dateFr(jourLocal(instant)).replaceAll('/', '-') + ' ' + heures + 'h' + minutes;
 }
 
 export function delaiEnMots(jours: number) {
@@ -43,7 +41,7 @@ export function semaines(aujourdhui: DateIso, n: number) {
   const lundi = ajouterJours(aujourdhui, -((new Date(aujourdhui).getUTCDay() + 6) % 7));
   return Array.from({ length: n }, (_, i) => {
     const debut = ajouterJours(lundi, 7 * i);
-    return { debut, mois: dateLongue(ajouterJours(debut, 3)) };
+    return { debut, mois: nomDuMois(ajouterJours(debut, 3)) };
   });
 }
 
@@ -57,11 +55,9 @@ export function aPreparer(d: Donnees, e: EcheanceSuivie, aujourdhui: DateIso): b
   return ecartJours(aujourdhui, e.date) <= Math.max(0, ...(typeDe(d, e.regleId)?.alertes ?? []));
 }
 
-export const chiffres = (date: DateIso) => date.split('-').reverse().join('/');
 
 const UNITES = { jours: ['jour', 'jours'], ouvrables: ['jour ouvrable', 'jours ouvrables'], mois: ['mois', 'mois'], annees: ['an', 'ans'] };
 export const dureeEnMots = ({ valeur, unite }: Decalage) => valeur + ' ' + UNITES[unite][valeur > 1 ? 1 : 0];
-const majuscule = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 function phraseCalcul(t: TypeEcheance, d: Pick<Donnees, 'types' | 'rubriques'>): string {
   const { calcul } = t;
@@ -104,10 +100,10 @@ export function explication(d: Donnees, e: EcheanceSuivie, p?: Personne) {
         && v.date <= e.date).at(-1);
       const connue = precedent ? precedent.realiseeLe ?? precedent.date : p.dernieres[type.id];
       if (connue) return dureeEnMots(repetition.intervalle)
-        + (precedent && !precedent.realiseeLe ? ' après la date prévue, le ' : ' après la précédente réalisation, le ') + chiffres(connue) + '.';
+        + (precedent && !precedent.realiseeLe ? ' après la date prévue, le ' : ' après la précédente réalisation, le ') + dateFr(connue) + '.';
     }
     const depart = 'depart' in calcul ? fiche(d, p)[calcul.depart] : undefined;
-    return phraseCalcul(type, d) + (depart && calcul.type === 'decalage' ? ', le ' + chiffres(depart) : '')
+    return phraseCalcul(type, d) + (depart && calcul.type === 'decalage' ? ', le ' + dateFr(depart) : '')
       + (repetition.type === 'fixe' && e.date > e.origine ? ', puis tous les ' + dureeEnMots(repetition.intervalle) : '') + '.';
   }
   const essai = essaiDe(d, p);

@@ -1,4 +1,4 @@
-import { ajouterAnnees, ajouterJours, type DateIso } from '../moteur/dates';
+import { ajouterAnnees, ajouterJours, dateFr, type DateIso } from '../moteur/dates';
 import { calculerEssai, dateLimiteDecision, finEnMois, type DureeEssai, type ResultatEssai } from '../moteur/essai';
 import type { Calendrier } from '../moteur/feries';
 import { appliquerDecalage, calculerEcheance, conditionsRemplies, type Fiche } from '../moteur/regles';
@@ -227,8 +227,6 @@ export function cocherAction(d: Donnees, id: string, index: number, faite: boole
   return enregistrer(d, { ...e, actions: e.actions.map((a, i) => i === index ? { ...a, faite } : a) },
     (faite ? 'Action faite : ' : 'Action à refaire : ') + action.texte + '.', c);
 }
-
-const dateFr = (date: DateIso) => date.split('-').reverse().join('/');
 
 export function ajusterDate(d: Donnees, id: string, date: DateIso, c: Contexte): Donnees {
   const e = echeance(d, id);

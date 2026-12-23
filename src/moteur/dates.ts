@@ -19,6 +19,9 @@ function lireDate(d: string): Date {
   return date;
 }
 
+/** Seul format affiché : JJ/MM/AAAA. Le format interne AAAA-MM-JJ reste celui des tris et des calculs. */
+export const dateFr = (d: DateIso): string => d.split('-').reverse().join('/');
+
 export function verifierDate(d: string): DateIso {
   lireDate(d);
   return d;
