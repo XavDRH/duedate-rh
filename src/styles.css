@@ -37,6 +37,9 @@ main{max-width:1240px;margin:0 auto;padding:1.75rem 1.75rem 5rem}
 /* Premier lancement */
 .accueil{max-width:900px;margin:3vh auto 0;display:grid;gap:1.6rem}
 .accueil h1{font-size:clamp(2rem,4.5vw,3.1rem);font-weight:700;max-width:16ch}
+.accord{border-left:4px solid var(--classeur);padding:.2rem 0 .2rem 1rem;max-width:72ch}
+.accord label{display:flex;align-items:center;gap:.6rem;width:fit-content;margin-top:.5rem;padding:.3rem 0;font-weight:700;cursor:pointer}
+.accord input{width:1.25rem;height:1.25rem;margin:0;accent-color:var(--classeur)}
 .accueil>p{font-size:1.13rem;max-width:56ch;margin:0;color:var(--encre-2)}
 .carte{background:var(--feuille);border-radius:var(--rayon);padding:1.6rem;display:flex;flex-direction:column;align-items:flex-start;gap:.7rem}
 .carte p{margin:0 0 .5rem;color:var(--encre-2)}
@@ -296,7 +299,8 @@ table small,.avertissement,.fiche small{display:block;color:var(--encre-2);font:
 .rubriques input:not([type]),.rubriques .choix-liste,.rubriques select{border:1px solid #6d7b8c;border-radius:8px;background:#fff;padding:.5rem .7rem;min-width:0;width:100%}
 .rubriques .actions,.rubriques .choix-liste{grid-column:1/-1}
 .rubriques .actions{align-items:center;gap:1rem}
-.lien:disabled{opacity:.5;cursor:default}
+.bouton.leger:disabled{background:var(--trait);color:var(--encre);border-color:transparent}
+.lien:disabled{opacity:.6;cursor:default;background:none;color:var(--encre-2)}
 @media(max-width:760px){.rubriques li{grid-template-columns:1fr} .onglet{font-size:.95rem}}
 
 /* Import, export et impression */
