@@ -11,9 +11,10 @@ const modele = (id: string) => CATALOGUE.find(t => t.id === id);
 export const estFournie = (id: string) => !!modele(id);
 
 /** Dates qui peuvent servir de départ à une règle : identifiant et nom affiché. */
-export function departs(d: Donnees): [string, string][] {
+export function departs(d: Pick<Donnees, 'rubriques'>): [string, string][] {
   return [['dateEntree', 'la date d’entrée'], ['dateFinContrat', 'la fin de contrat'], ['dateNaissance', 'la date de naissance'],
-    ...d.rubriques.filter(r => r.type === 'date').map((r): [string, string] => [r.id, '« ' + r.nom + ' »'])];
+    ...d.rubriques.filter(r => r.type === 'date').map((r): [string, string] => [r.id,
+      /^(fin|date) /i.test(r.nom) ? 'la ' + r.nom.charAt(0).toLowerCase() + r.nom.slice(1) : '« ' + r.nom + ' »'])];
 }
 
 export function verifierType(t: TypeEcheance, d: Donnees): Record<string, string> {

@@ -7,6 +7,7 @@
   import Entreprise from './Entreprise.svelte';
   import Erreur from './Erreur.svelte';
   import Personnes from './Personnes.svelte';
+  import Regles from './Regles.svelte';
   import Echeances from './Echeances.svelte';
   import Annonce from './Annonce.svelte';
 
@@ -19,9 +20,10 @@
   let copieOuverte = $state(false);
   let ficheOuverte = $state(false);
   let voletOuvert = $state(false);
+  let regleOuverte = $state(false);
   let entrepriseModifiee = $state(false);
   let premier = $state(false);
-  const formulaireOuvert = $derived(copieOuverte || ficheOuverte || voletOuvert || entrepriseModifiee);
+  const formulaireOuvert = $derived(copieOuverte || ficheOuverte || voletOuvert || regleOuverte || entrepriseModifiee);
   function naviguer(rubrique: string) {
     vue = rubrique;
     premier = entrepriseModifiee = false;
@@ -30,6 +32,7 @@
     naviguer(creation ? 'Mon entreprise' : 'Échéances');
     premier = creation;
   }
+  const complet = $derived(magasin.donnees?.reglages.mode === 'complet');
   const lecture = $derived(magasin.mode === 'lecture');
   const copie = $derived(magasin.copie);
   const raisons = {
@@ -82,7 +85,7 @@
   <div class="marque">DueDate <span>RH</span></div>
   {#if magasin.donnees}
     <nav class="onglets" aria-label="Rubriques">
-      {#each ['Échéances', 'Personnes', 'Mon entreprise'] as rubrique}
+      {#each ['Échéances', 'Personnes', ...(complet ? ['Règles'] : []), 'Mon entreprise'] as rubrique}
         <button class="onglet" aria-current={vue === rubrique ? 'page' : undefined}
           onclick={() => naviguer(rubrique)}>{rubrique}</button>
       {/each}
@@ -138,6 +141,8 @@
     </div>
     {#if vue === 'Personnes'}
       <Personnes bind:ouvert={ficheOuverte} />
+    {:else if vue === 'Règles' && complet}
+      <Regles bind:ouvert={regleOuverte} versEntreprise={() => naviguer('Mon entreprise')} />
     {:else if vue === 'Mon entreprise'}
       {#key magasin.donnees.entreprise}
         <Entreprise {premier} terminer={() => continuer(false)} bind:modifie={entrepriseModifiee} />

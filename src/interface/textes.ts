@@ -1,11 +1,13 @@
-import { ajouterAnnees, ajouterJours, type DateIso } from '../moteur/dates';
-import { essaiDe } from '../donnees/actions';
-import type { Donnees, EcheanceSuivie, Personne } from '../donnees/modele';
+import { ajouterJours, ecartJours, type DateIso } from '../moteur/dates';
+import { essaiDe, fiche, traitee, type Effet } from '../donnees/actions';
+import { typeDe, type Donnees, type EcheanceSuivie, type Personne, type TypeEcheance } from '../donnees/modele';
+import { departs } from '../donnees/reglages';
+import type { Decalage } from '../moteur/regles';
+export { traitee };
 
 const mois = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 const pluriel = (n: number, mot: string) => n + ' ' + mot + (n > 1 ? 's' : '');
 export const nom = (p: Personne) => p.prenom + ' ' + p.nom;
-export const traitee = (e: EcheanceSuivie) => e.statut === 'fait' || e.statut === 'sans-objet';
 export const couleur = (jours: number) => jours < 0 ? 'r' : jours <= 7 ? 's' : 'n';
 
 export function court(date: DateIso) {
@@ -45,18 +47,68 @@ export function semaines(aujourdhui: DateIso, n: number) {
   });
 }
 
-const chiffres = (date: DateIso) => date.split('-').reverse().join('/');
+export function effetEnMots({ creees, recalculees, retirees }: Effet): string {
+  return [[creees, 'à ajouter'], [recalculees, 'à recalculer'], [retirees, 'à retirer']].filter(([n]) => n)
+    .map(([n, quoi], i) => (i ? String(n) : pluriel(n as number, 'échéance')) + ' ' + quoi).join(', ');
+}
+
+/** Échéance lointaine dont la première alerte est atteinte. */
+export function aPreparer(d: Donnees, e: EcheanceSuivie, aujourdhui: DateIso): boolean {
+  return ecartJours(aujourdhui, e.date) <= Math.max(0, ...(typeDe(d, e.regleId)?.alertes ?? []));
+}
+
+export const chiffres = (date: DateIso) => date.split('-').reverse().join('/');
+
+const UNITES = { jours: ['jour', 'jours'], ouvrables: ['jour ouvrable', 'jours ouvrables'], mois: ['mois', 'mois'], annees: ['an', 'ans'] };
+export const dureeEnMots = ({ valeur, unite }: Decalage) => valeur + ' ' + UNITES[unite][valeur > 1 ? 1 : 0];
+const majuscule = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+function phraseCalcul(t: TypeEcheance, d: Pick<Donnees, 'types' | 'rubriques'>): string {
+  const { calcul } = t;
+  switch (calcul.type) {
+    case 'essai-cdi': return 'Selon la loi, votre convention et le contrat';
+    case 'essai-cdd': return 'Selon la durée du contrat';
+    case 'fin-annee-age': return 'Avant la fin de l’année des ' + calcul.age + ' ans';
+    case 'apres-autre': return dureeEnMots(calcul.decalage) + ' après « ' + (typeDe(d, calcul.regleId)?.libelle ?? '') + ' »';
+    case 'decalage': {
+      const depart = departs(d).find(([id]) => id === calcul.depart)?.[1] ?? 'une date supprimée';
+      if (!calcul.decalage.valeur) return majuscule(depart.startsWith('«') ? 'à la date ' + depart : 'à ' + depart);
+      return dureeEnMots(calcul.decalage) + (calcul.sens === 'avant' ? ' avant ' : ' après ') + depart;
+    }
+  }
+}
+
+export function phraseRegle(t: TypeEcheance, d: Pick<Donnees, 'types' | 'rubriques'>): string {
+  let texte = phraseCalcul(t, d);
+  if (t.repetition.type !== 'aucune') {
+    const { valeur, unite } = t.repetition.intervalle;
+    texte += ', puis ' + (valeur === 1 && unite === 'annees' ? 'chaque année' : valeur === 1 && unite === 'mois' ? 'chaque mois'
+      : 'tous les ' + dureeEnMots(t.repetition.intervalle));
+  }
+  if (!t.prioritaire) for (const { champ, valeurs, sauf } of t.conditions) {
+    if (champ === 'contrat') texte += ', pour les ' + valeurs.map(v => v === 'Autre' ? 'autres contrats' : v).join(' et ');
+    else if (champ === 'suiviRenforce') texte += sauf ? ', hors suivi renforcé' : ', en suivi renforcé';
+  }
+  return texte;
+}
 
 export function explication(d: Donnees, e: EcheanceSuivie, p?: Personne) {
   if (!e.regleId || !p) return 'Date saisie par vous.';
-  const entree = " après la date d'entrée, le " + chiffres(p.dateEntree) + '.';
-  if (e.regleId === 'visite') return '3 mois' + entree;
-  if (e.regleId === 'entretien') {
-    const precedent = d.echeances.find(v => v.personneId === p.id && v.regleId === e.regleId &&
-      v.id !== e.id && traitee(v) && ajouterAnnees(v.realiseeLe ?? v.date, 4) === e.dateCalculee);
-    if (!precedent) return '1 an' + entree;
-    return (precedent.realiseeLe ? '4 ans après le précédent entretien, le ' : '4 ans après la date prévue, le ')
-      + chiffres(precedent.realiseeLe ?? precedent.date) + '.';
+  const type = typeDe(d, e.regleId);
+  if (!type) return 'La règle a été supprimée. La date a été conservée dans votre suivi.';
+  if (!type.prioritaire) {
+    const { calcul, repetition } = type;
+    if (calcul.type === 'apres-autre') return phraseCalcul(type, d) + '.';
+    if (repetition.type === 'apres-realisation') {
+      const precedent = d.echeances.filter(v => v.personneId === p.id && v.regleId === e.regleId && v.id !== e.id && traitee(v)
+        && v.date <= e.date).at(-1);
+      const connue = precedent ? precedent.realiseeLe ?? precedent.date : p.dernieres[type.id];
+      if (connue) return dureeEnMots(repetition.intervalle)
+        + (precedent && !precedent.realiseeLe ? ' après la date prévue, le ' : ' après la précédente réalisation, le ') + chiffres(connue) + '.';
+    }
+    const depart = 'depart' in calcul ? fiche(d, p)[calcul.depart] : undefined;
+    return phraseCalcul(type, d) + (depart && calcul.type === 'decalage' ? ', le ' + chiffres(depart) : '')
+      + (repetition.type === 'fixe' && e.date > e.origine ? ', puis tous les ' + dureeEnMots(repetition.intervalle) : '') + '.';
   }
   const essai = essaiDe(d, p);
   if (!essai) return 'La date a été conservée dans votre suivi.';
