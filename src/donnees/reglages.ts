@@ -50,7 +50,8 @@ export function enregistrerType(d: Donnees, t: TypeEcheance, c: Contexte): Donne
   return actualiser(suite, d.personnes, c, undefined, dependantes(suite, t.id));
 }
 
-function sansOuvertes(d: Donnees, id: string): Donnees {
+/** Retire les échéances à faire d'une règle, sauf celles ajustées à la main. */
+export function sansOuvertes(d: Donnees, id: string): Donnees {
   return retirer(d, new Set(d.echeances.filter(e => e.regleId === id && e.statut === 'a-faire' && !e.ajusteeManuellement).map(e => e.id)));
 }
 

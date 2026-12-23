@@ -111,7 +111,7 @@
     {#if recue}
       <div class="effet" role="status">
         <strong>Appliquer cette configuration ?</strong>
-        <p>{Object.keys(recue.types).length} règle(s) adaptée(s) ou créée(s), {recue.rubriques.length} rubriques{recue.entreprise.convention ? ', convention : ' + recue.entreprise.convention : ''}.
+        <p>Règles adaptées ou créées : {Object.keys(recue.types).length}. Règles désactivées : {recue.desactives.length}. Rubriques : {recue.rubriques.length}.{recue.entreprise.convention ? ' Convention : ' + recue.entreprise.convention + '.' : ''}
           {effet ? effet + '.' : 'Aucune échéance ne change.'} Vos personnes, vos propres règles et les échéances traitées sont conservées. Votre convention sera remplacée.</p>
         <div class="actions"><button type="button" class="bouton" onclick={adopter}>Appliquer</button><button type="button" class="bouton leger" onclick={() => recue = null}>Annuler</button></div>
       </div>

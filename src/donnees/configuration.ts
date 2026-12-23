@@ -1,4 +1,5 @@
 import { actualiser, type Contexte } from './actions';
+import { sansOuvertes } from './reglages';
 import { configurationValide, entrepriseValide, tousLesTypes, type Donnees, type TypeEcheance } from './modele';
 
 const FORMAT = 'duedate-rh-configuration';
@@ -54,5 +55,5 @@ export function appliquerConfiguration(d: Donnees, k: Configuration, c: Contexte
   const suite: Donnees = { ...d, types, desactives, rubriques, entreprise: k.entreprise,
     reglages: { ...k.reglages, organisation, ...(logo && { logo }) } };
   if (!configurationValide(suite as unknown as Record<string, unknown>)) throw new Error('Cette configuration ne peut pas être appliquée.');
-  return actualiser(suite, d.personnes, c);
+  return desactives.reduce(sansOuvertes, actualiser(suite, d.personnes, c));
 }

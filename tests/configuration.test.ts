@@ -44,6 +44,14 @@ test('appliquer la configuration d’un collègue ne perd rien', () => {
   expect(suite.echeances.find(e => e.regleId === 'visite')?.date).toBe('2027-02-10');
   expect(suite.desactives).toEqual(['mi-carriere']);
 });
+test('une règle désactivée par la configuration retire ses échéances à faire', () => {
+  const d = suiviDemonstration('2026-12-23');
+  const k = { ...lireConfiguration(exporterConfiguration(d)), desactives: ['etat-des-lieux'] };
+  const suite = appliquerConfiguration(d, k, c);
+  expect(d.echeances.some(e => e.regleId === 'etat-des-lieux')).toBe(true);
+  expect(suite.echeances.some(e => e.regleId === 'etat-des-lieux')).toBe(false);
+  expect(suite.echeances).toHaveLength(d.echeances.filter(e => e.regleId !== 'etat-des-lieux').length);
+});
 test('les fichiers inadaptés sont refusés clairement', () => {
   expect(() => lireConfiguration('bonjour')).toThrow('n’est pas une configuration');
   expect(() => lireConfiguration('null')).toThrow('n’est pas une configuration');
