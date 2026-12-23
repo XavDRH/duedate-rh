@@ -7,6 +7,18 @@ import { ajouterJours, ajouterMois, ecartJours, type DateIso } from './dates';
 
 export type Categorie = 'ouvrier-employe' | 'technicien-maitrise' | 'cadre';
 
+export interface DureeEssai { valeur: number; unite: 'jours' | 'mois' }
+export interface SaisieEssai {
+  debut: DateIso;
+  contrat: 'CDI' | 'CDD';
+  categorie?: Categorie;
+  finContrat?: DateIso;
+  convention?: DureeEssai;
+  auContrat?: DureeEssai;
+  suspension?: number;
+}
+export interface ResultatEssai { fin: DateIso; base: 'loi' | 'convention' | 'contrat'; finLegale: DateIso }
+
 function finEnMois(debut: DateIso, mois: number): DateIso {
   const arrivee = ajouterMois(debut, mois);
   return arrivee.slice(-2) === debut.slice(-2) ? ajouterJours(arrivee, -1) : arrivee;
@@ -29,6 +41,32 @@ export function finEssaiCdd(debut: DateIso, finContrat: DateIso): DateIso | null
   const fin = ajouterJours(debut, semaines - 1);
   const plafond = finEnMois(debut, 1);
   return fin < plafond ? fin : plafond;
+}
+
+export function calculerEssai(s: SaisieEssai): ResultatEssai | null {
+  const { debut, categorie, finContrat, convention, auContrat, suspension = 0 } = s;
+  for (const valeur of [convention?.valeur, auContrat?.valeur, suspension]) {
+    if (valeur !== undefined && (!Number.isSafeInteger(valeur) || valeur < 0)) {
+      throw new Error('La durée doit être un nombre entier positif ou nul');
+    }
+  }
+  if (auContrat?.valeur === 0 || convention?.valeur === 0) return null;
+  const plafond = s.contrat === 'CDI'
+    ? categorie && finEssaiCdi(debut, categorie)
+    : finContrat && finEssaiCdd(debut, finContrat);
+  if (!plafond) return null;
+
+  let fin = plafond;
+  let base: ResultatEssai['base'] = 'loi';
+  for (const [source, duree] of [['convention', convention], ['contrat', auContrat]] as const) {
+    if (!duree) continue;
+    const date = duree.unite === 'mois' ? finEnMois(debut, duree.valeur) : ajouterJours(debut, duree.valeur - 1);
+    if (date < fin) {
+      fin = date;
+      base = source;
+    }
+  }
+  return { fin: ajouterJours(fin, suspension), base, finLegale: ajouterJours(plafond, suspension) };
 }
 
 export function dateLimiteDecision(debut: DateIso, finEssai: DateIso): DateIso {

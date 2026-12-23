@@ -28,3 +28,11 @@ test('information manquante : pas d’échéance', () => {
   expect(calculerEcheance(regle(apres(3, 'mois')), { dateEntree: '' }, cal)).toBeNull();
   expect(calculerEcheance(regle({ type: 'essai-cdi' }), { dateEntree: '2026-09-01' }, cal)).toBeNull();
 });
+
+test('essai selon la convention et le contrat', () => {
+  const essai = regle({ type: 'essai-cdi' });
+  const cadre = { dateEntree: '2026-09-01', categorie: 'cadre' };
+  expect(calculerEcheance(essai, { ...cadre, essaiConvention: '3 mois' }, cal)).toBe('2026-11-30');
+  expect(calculerEcheance(essai, { ...cadre, essaiContrat: '0 jours' }, cal)).toBeNull();
+  expect(() => calculerEcheance(essai, { ...cadre, essaiConvention: 'trois' }, cal)).toThrow();
+});

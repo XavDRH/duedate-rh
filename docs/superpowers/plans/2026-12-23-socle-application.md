@@ -223,6 +223,7 @@ export function aTraiter(d: Donnees): EcheanceSuivie[]; // triées ; exclut fait
 
 - Règles de départ, avec leur source en commentaire : fin d'essai CDI ; fin d'essai CDD ; visite d'information, 3 mois après l'entrée ; entretien de parcours, 1 an après l'entrée puis tous les 4 ans après réalisation.
 - **Les périodes d'essai sont prioritaires** : les deux règles d'essai portent `prioritaire: true` et leurs échéances une `decisionAvant`.
+- Les durées de la convention (`entreprise.essais`) ne s'appliquent qu'aux CDI. La fiche du moteur est construite à un seul endroit à partir de `Personne` et `Entreprise`.
 - `renouvelerEssai` refuse aussi si la convention indique `'non'`, ou si la date dépasse la fin initiale plus la durée de renouvellement prévue. Il refuse un CDD, un second renouvellement, une date non postérieure ou au-delà du plafond légal (4, 6 ou 8 mois selon la catégorie).
 - À la création d'une personne, une date calculée **antérieure à aujourd'hui** ne crée pas d'échéance.
 - Une échéance reportée reste à traiter, à sa nouvelle date, et n'est plus recalculée.

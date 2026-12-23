@@ -29,3 +29,21 @@ test('date limite de décision', () => {
   expect(dateLimiteDecision('2027-01-04', '2027-01-06')).toBe('2027-01-06'); // essai très court
   expect(() => dateLimiteDecision('2027-01-04', '2027-01-01')).toThrow();
 });
+
+import { calculerEssai } from '../src/moteur/essai';
+
+test('la durée la plus courte s’applique', () => {
+  const base = { debut: '2026-09-01', contrat: 'CDI', categorie: 'cadre' } as const;
+  expect(calculerEssai(base)).toEqual({ fin: '2026-12-31', base: 'loi', finLegale: '2026-12-31' });
+  expect(calculerEssai({ ...base, convention: { valeur: 3, unite: 'mois' } })).toEqual({ fin: '2026-11-30', base: 'convention', finLegale: '2026-12-31' });
+  expect(calculerEssai({ ...base, convention: { valeur: 6, unite: 'mois' } })?.base).toBe('loi'); // plus long : sans effet
+  expect(calculerEssai({ ...base, convention: { valeur: 3, unite: 'mois' }, auContrat: { valeur: 45, unite: 'jours' } })).toMatchObject({ fin: '2026-10-15', base: 'contrat' });
+  expect(calculerEssai({ ...base, auContrat: { valeur: 0, unite: 'jours' } })).toBeNull();
+  expect(calculerEssai({ ...base, suspension: 10 })?.fin).toBe('2027-01-10');
+  expect(() => calculerEssai({ ...base, suspension: -1 })).toThrow();
+});
+test('CDD raccourci par le contrat', () => {
+  const cdd = { debut: '2027-01-04', contrat: 'CDD', finContrat: '2027-07-03' } as const;
+  expect(calculerEssai(cdd)?.fin).toBe('2027-01-17');
+  expect(calculerEssai({ ...cdd, auContrat: { valeur: 7, unite: 'jours' } })).toMatchObject({ fin: '2027-01-10', base: 'contrat' });
+});
