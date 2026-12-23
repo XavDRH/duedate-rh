@@ -217,6 +217,6 @@ export function creerRetour(d: Donnees, personneId: string, s: { reprise: DateIs
 
 ## Réalisation (23/12/2026)
 
-- Tâche 1 par Codex. Tâches 2 à 6 par Claude, à la demande de l'utilisateur, Codex ayant atteint sa limite d'utilisation. **Une relecture par Codex reste à faire** : le code des tâches 2 à 6 n'a pas été relu par un autre que son auteur.
+- Tâche 1 par Codex. Tâches 2 à 6 par Claude, à la demande de l'utilisateur, Codex ayant atteint sa limite d'utilisation.
 - Écarts : groupe « À préparer » séparé sur le tableau de bord (au lieu d'un groupe renommé) ; rubriques non affichées en colonnes ; une nouvelle date se crée directement depuis l'éditeur de règle.
 - `npm audit` : 4 alertes modérées dans `glob` et `minimatch`, utilisés à la fabrication par `vite-plugin-pwa`, absents de l'application livrée. À revoir avant la mise en ligne.
