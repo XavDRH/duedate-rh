@@ -70,9 +70,9 @@ Un plan par lot, écrit quand le précédent est vérifié.
   - `ajouterAnnees(d: DateIso, n: number): DateIso`
   - `ecartJours(de: DateIso, a: DateIso): number` (`a` moins `de`)
 
-- [ ] **Step 1: Initialiser** : `git init` dans `echeancier-rh`, `git config user.email` avec l'adresse `noreply` fournie par Claude, `package.json` privé avec les scripts `test` (`vitest run`) et `types` (`tsc --noEmit`), TypeScript `strict`, `.gitignore` contenant `node_modules/`. Installer `typescript` et `vitest` en développement.
+- [x] **Step 1: Initialiser** : `git init` dans `echeancier-rh`, `git config user.email` avec l'adresse `noreply` fournie par Claude, `package.json` privé avec les scripts `test` (`vitest run`) et `types` (`tsc --noEmit`), TypeScript `strict`, `.gitignore` contenant `node_modules/`. Installer `typescript` et `vitest` en développement.
 
-- [ ] **Step 2: Écrire les tests**
+- [x] **Step 2: Écrire les tests**
 
 ```ts
 import { expect, test } from 'vitest';
@@ -98,10 +98,10 @@ test('décalages', () => {
 });
 ```
 
-- [ ] **Step 3: Vérifier l'échec** : `npm test`, attendu : échec, module introuvable.
-- [ ] **Step 4: Écrire `dates.ts`** avec les signatures ci-dessus, en `Date.UTC`.
-- [ ] **Step 5: Vérifier** : `npm test` et `npm run types`, attendu : tout passe.
-- [ ] **Step 6: Commit** : `feat: dates simples du moteur`
+- [x] **Step 3: Vérifier l'échec** : `npm test`, attendu : échec, module introuvable.
+- [x] **Step 4: Écrire `dates.ts`** avec les signatures ci-dessus, en `Date.UTC`.
+- [x] **Step 5: Vérifier** : `npm test` et `npm run types`, attendu : tout passe.
+- [x] **Step 6: Commit** : `feat: dates simples du moteur`
 
 ### Task 2: Fériés et jours ouvrables
 
@@ -117,7 +117,7 @@ test('décalages', () => {
   - `joursFeries(annee: number, alsaceMoselle: boolean): DateIso[]`, trié
   - `ajouterJoursOuvrables(d: DateIso, n: number, cal: Calendrier): DateIso` (le jour de départ ne compte pas ; `n` peut être négatif ; lève une erreur si les 7 jours sont non travaillés)
 
-- [ ] **Step 1: Écrire les tests**
+- [x] **Step 1: Écrire les tests**
 
 ```ts
 import { expect, test } from 'vitest';
@@ -151,10 +151,10 @@ test('refuse une semaine entière non travaillée', () => {
 });
 ```
 
-- [ ] **Step 2: Vérifier l'échec** : `npm test`, attendu : `feries` introuvable.
-- [ ] **Step 3: Écrire `feries.ts`** : dimanche de Pâques par l'algorithme grégorien de Meeus ; lundi de Pâques +1, Ascension +39, lundi de Pentecôte +50, Vendredi saint -2.
-- [ ] **Step 4: Vérifier** : `npm test` et `npm run types`, attendu : tout passe.
-- [ ] **Step 5: Commit** : `feat: fériés et jours ouvrables`
+- [x] **Step 2: Vérifier l'échec** : `npm test`, attendu : `feries` introuvable.
+- [x] **Step 3: Écrire `feries.ts`** : dimanche de Pâques par l'algorithme grégorien de Meeus ; lundi de Pâques +1, Ascension +39, lundi de Pentecôte +50, Vendredi saint -2.
+- [x] **Step 4: Vérifier** : `npm test` et `npm run types`, attendu : tout passe.
+- [x] **Step 5: Commit** : `feat: fériés et jours ouvrables`
 
 ### Task 3: Fin de période d'essai
 
@@ -171,7 +171,7 @@ test('refuse une semaine entière non travaillée', () => {
 
 **Convention, à confirmer par le juriste :** dernier jour inclus, donc date d'arrivée moins un jour. Si le mois d'arrivée n'a pas le jour de départ, le terme est le dernier jour de ce mois, sans retirer un jour. CDD : un jour calendaire par semaine entière de contrat, plafonné à 14 jours jusqu'à 6 mois de contrat, à un mois au-delà.
 
-- [ ] **Step 1: Écrire les tests**
+- [x] **Step 1: Écrire les tests**
 
 ```ts
 import { expect, test } from 'vitest';
@@ -196,10 +196,10 @@ test('CDD trop court ou incohérent', () => {
 });
 ```
 
-- [ ] **Step 2: Vérifier l'échec** : `npm test`, attendu : `essai` introuvable.
-- [ ] **Step 3: Écrire `essai.ts`** avec, en commentaire de tête, la convention ci-dessus et la mention « à confirmer par un juriste ».
-- [ ] **Step 4: Vérifier** : `npm test` et `npm run types`, attendu : tout passe.
-- [ ] **Step 5: Commit** : `feat: fin de période d'essai`
+- [x] **Step 2: Vérifier l'échec** : `npm test`, attendu : `essai` introuvable.
+- [x] **Step 3: Écrire `essai.ts`** avec, en commentaire de tête, la convention ci-dessus et la mention « à confirmer par un juriste ».
+- [x] **Step 4: Vérifier** : `npm test` et `npm run types`, attendu : tout passe.
+- [x] **Step 5: Commit** : `feat: fin de période d'essai`
 
 ### Task 4: Règles d'échéance
 
@@ -233,7 +233,7 @@ export function appliquerDecalage(d: DateIso, dec: Decalage, sens: 'avant' | 'ap
 export function calculerEcheance(regle: Regle, fiche: Fiche, cal: Calendrier): DateIso | null;
 ```
 
-- [ ] **Step 1: Écrire les tests**
+- [x] **Step 1: Écrire les tests**
 
 ```ts
 import { expect, test } from 'vitest';
@@ -268,10 +268,10 @@ test('information manquante : pas d’échéance', () => {
 });
 ```
 
-- [ ] **Step 2: Vérifier l'échec** : `npm test`, attendu : `regles` introuvable.
-- [ ] **Step 3: Écrire `regles.ts`**. Une catégorie inconnue renvoie `null` ; une date présente mais invalide lève l'erreur de `verifierDate`.
-- [ ] **Step 4: Vérifier** : `npm test` et `npm run types`, attendu : tout passe.
-- [ ] **Step 5: Commit** : `feat: règles d'échéance`
+- [x] **Step 2: Vérifier l'échec** : `npm test`, attendu : `regles` introuvable.
+- [x] **Step 3: Écrire `regles.ts`**. Une catégorie inconnue renvoie `null` ; une date présente mais invalide lève l'erreur de `verifierDate`.
+- [x] **Step 4: Vérifier** : `npm test` et `npm run types`, attendu : tout passe.
+- [x] **Step 5: Commit** : `feat: règles d'échéance`
 
 ### Task 5: Répétition, recalcul et classement
 
@@ -294,7 +294,7 @@ export function recalculer(e: Echeance, nouvelleDate: DateIso): Echeance;
 export function classer(date: DateIso, aujourdhui: DateIso): 'retard' | '7-jours' | '30-jours' | 'plus-tard';
 ```
 
-- [ ] **Step 1: Écrire les tests**
+- [x] **Step 1: Écrire les tests**
 
 ```ts
 import { expect, test } from 'vitest';
@@ -328,16 +328,16 @@ test('classement', () => {
 });
 ```
 
-- [ ] **Step 2: Vérifier l'échec** : `npm test`, attendu : `suivi` introuvable.
-- [ ] **Step 3: Écrire `suivi.ts`** avec les signatures ci-dessus.
-- [ ] **Step 4: Vérifier** : `npm test` et `npm run types`, attendu : tout passe.
-- [ ] **Step 5: Commit** : `feat: répétition, recalcul et classement`
+- [x] **Step 2: Vérifier l'échec** : `npm test`, attendu : `suivi` introuvable.
+- [x] **Step 3: Écrire `suivi.ts`** avec les signatures ci-dessus.
+- [x] **Step 4: Vérifier** : `npm test` et `npm run types`, attendu : tout passe.
+- [x] **Step 5: Commit** : `feat: répétition, recalcul et classement`
 
 ---
 
 ## Contrôle final par Claude
 
-- [ ] Relire le diff complet ; vérifier qu'aucune dépendance d'exécution n'a été ajoutée.
-- [ ] Relancer `npm test` et `npm run types`.
-- [ ] Essayer des cas absents du plan : fériés 2028, embauche le 29/02/2028, CDD d'exactement 7 jours, CDD de 6 mois et 1 jour.
+- [x] Relire le diff complet ; vérifier qu'aucune dépendance d'exécution n'a été ajoutée.
+- [x] Relancer `npm test` et `npm run types`.
+- [x] Essayer des cas absents du plan : fériés 2028, embauche le 29/02/2028, CDD d'exactement 7 jours, CDD de 6 mois et 1 jour.
 - [ ] Renvoyer les écarts à Codex, puis écrire le plan du lot 2.
