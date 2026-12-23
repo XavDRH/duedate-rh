@@ -332,3 +332,8 @@ a.bouton{text-decoration:none;display:inline-block}
 }
 
 .tete>div:first-child{flex:1 1 420px;min-width:0}
+.aide{color:#fff;font-weight:600;padding:.4rem .5rem;border-radius:8px;text-underline-offset:3px}
+.aide:hover{background:var(--classeur-fonce)}
+.marque+.aide{margin-left:auto}
+.marque+.aide+.installer{margin-left:0}
+@media print{.aide{display:none}}

@@ -1,7 +1,7 @@
 {
   "name": "duedate-rh",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "test": "vitest run",
@@ -22,5 +22,12 @@
     "vite": "^8.4.5",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2"
+  },
+  "license": "MIT",
+  "description": "Suivi des échéances RH, gratuit et local",
+  "overrides": {
+    "workbox-build": {
+      "glob": "^15.0.10"
+    }
   }
 }

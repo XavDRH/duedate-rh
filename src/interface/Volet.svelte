@@ -163,8 +163,7 @@
         {#if e.dateCalculee}Le calcul donnait le {dateFr(e.dateCalculee)}.{/if}
       {:else if e.statut === 'reporte'}Échéance reportée. {e.motif ?? ''}{/if}
       {#if !traitee(e) && !action}
-        <button class="lien" disabled={bloqué} onclick={() => choisir('modifier')}>{e.ajusteeManuellement ? 'Modifier' : 'modifier'} la date</button>{#if e.ajusteeManuellement && e.dateCalculee}
-          ou <button class="lien" disabled={bloqué} onclick={() => valider('rétablir')}>revenir à la date calculée</button>{/if}.
+        <button class="lien" disabled={bloqué} onclick={() => choisir('modifier')}>{e.ajusteeManuellement ? 'Modifier' : 'modifier'} la date</button>{#if e.ajusteeManuellement && e.dateCalculee}{' ou '}<button class="lien" disabled={bloqué} onclick={() => valider('rétablir')}>revenir à la date calculée</button>{/if}.
       {/if}
     </p>
     {#if action === 'modifier'}{@render formulaire()}

@@ -102,6 +102,7 @@
       {:else}Sans copie{/if}
     </button>{/if}
   {/if}
+  <a class="aide" href="aide/index.html" target="_blank">Aide</a>
   {#if installation}
     <button class="bouton leger installer" onclick={installer}>Installer DueDate RH</button>
   {/if}

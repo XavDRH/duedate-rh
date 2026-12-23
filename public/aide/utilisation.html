@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Utiliser — DueDate RH</title>
+<link rel="icon" href="../icones/icone-192.png">
+<link rel="stylesheet" href="aide.css">
+</head>
+<body class="utilisation">
+<header><strong>DueDate RH</strong><a href="index.html">Aide</a><a href="installation.html">Installer</a><a href="utilisation.html" aria-current=page>Utiliser</a></header>
+<main>
+<h1>Utiliser DueDate RH</h1>
+<div class="sommaire"><ul>
+<li><a href="#lire">Lire le tableau de bord</a></li><li><a href="#ajouter">Ajouter un salarié</a></li><li><a href="#importer">Importer depuis Excel</a></li><li><a href="#poste">Salariés déjà en poste</a></li>
+<li><a href="#essai">Décider d'une période d'essai</a></li><li><a href="#traiter">Traiter une échéance</a></li><li><a href="#date">Modifier une date</a></li><li><a href="#absence">Retour après une absence</a></li>
+<li><a href="#convention">Indiquer sa convention</a></li><li><a href="#regle">Adapter ou créer une règle</a></li><li><a href="#calendrier">Être prévenu par Outlook</a></li><li><a href="#exporter">Exporter ou imprimer</a></li>
+<li><a href="#partager">Partager ses réglages</a></li><li><a href="#pc">Changer de PC</a></li><li><a href="#donnees">Protéger les données</a></li></ul></div>
+
+<h2 id="lire">Lire le tableau de bord</h2>
+<img src="images/tableau-de-bord.png" alt="Tableau de bord avec les périodes d’essai en tête">
+<ul>
+<li><strong>Le bloc sombre</strong> montre les périodes d'essai à décider. Elles passent avant tout le reste.</li>
+<li><strong>La frise</strong> représente les dix prochaines semaines. Cliquez sur une semaine pour ne voir qu'elle, cliquez de nouveau pour tout revoir.</li>
+<li><strong>Rouge</strong> : en retard. <strong>Jaune</strong> : dans les 7 jours. <strong>Vert</strong> : plus tard.</li>
+<li><strong>« À préparer »</strong> regroupe les échéances plus lointaines qu'il faut déjà anticiper.</li>
+</ul>
+
+<h2 id="ajouter">Ajouter un salarié</h2>
+<ol><li>Ouvrez « Personnes », puis « Ajouter une personne ».</li><li>Indiquez le nom, le prénom, la date d'entrée et le contrat.</li><li>En CDI, choisissez la catégorie : sans elle, la fin d'essai ne peut pas être calculée.</li><li>Cliquez sur « Enregistrer ». Les échéances apparaissent toutes seules.</li></ol>
+<img src="images/fiche.png" alt="Fiche d’une nouvelle personne" class=volet>
+<p>Seules les échéances à venir sont créées. Pour quelqu'un qui part, ouvrez sa fiche et cliquez sur « Archiver ».</p>
+
+<h2 id="importer">Importer depuis Excel</h2>
+<ol><li>Dans Excel, sélectionnez votre tableau avec sa ligne de titres et copiez-le (Ctrl + C).</li><li>Dans « Personnes », cliquez sur « Importer », collez (Ctrl + V), puis « Continuer ».</li><li>Vérifiez que chaque colonne est bien reconnue. Choisissez « Ne pas importer » pour celles qui ne servent pas.</li><li>Lisez l'aperçu : rien n'est enregistré avant votre clic sur « Importer ».</li></ol>
+<img src="images/import.png" alt="Aperçu avant import, avec une ligne à corriger" class=moyen>
+<p>Il faut au moins le nom, le prénom, la date d'entrée et le contrat. Vous pouvez refaire un import plus tard : les personnes déjà présentes sont mises à jour, sans doublon, et une cellule vide n'efface rien.</p>
+
+<h2 id="poste">Suivre les salariés déjà en poste</h2>
+<p>Pour une personne présente depuis plus d'un an, l'outil a besoin d'un point de départ. Ouvrez sa fiche et remplissez « Dernières dates connues ».</p>
+<img src="images/dernieres-dates.png" alt="Dernières dates connues et prochaines échéances" class=moyen>
+<p>La prochaine échéance s'affiche aussitôt. Si elle est déjà passée, c'est un vrai retard. Dans un import, ajoutez simplement une colonne « Dernier entretien » ou « Dernière visite ».</p>
+
+<h2 id="essai">Décider d'une période d'essai</h2>
+<p>La date affichée en tête n'est pas la fin de l'essai, mais le dernier jour pour prévenir la personne en respectant le délai de prévenance.</p>
+<img src="images/periode-essai.png" alt="Décision sur une période d’essai" class=volet>
+<ul><li><strong>Embauche confirmée</strong> : l'essai est traité.</li><li><strong>Essai renouvelé</strong> : en CDI, une seule fois. Vérifiez avant l'accord de branche, la clause du contrat et l'accord écrit du salarié.</li><li><strong>Essai rompu</strong> : indiquez la date. Après la fin de l'essai, il ne s'agit plus d'une rupture d'essai : faites-vous conseiller.</li></ul>
+
+<h2 id="traiter">Traiter une échéance</h2>
+<ul><li><strong>Marquer comme fait</strong> : directement dans la liste. Un tampon apparaît. Vous pouvez annuler pendant quelques secondes.</li><li><strong>Reporter</strong> : cliquez sur le nom, choisissez la nouvelle date et le motif. N'écrivez aucune information de santé.</li><li><strong>Sans objet</strong> : l'échéance ne s'applique pas à cette personne.</li></ul>
+<p>Quand une échéance se répète, comme l'entretien de parcours, la suivante est créée toute seule.</p>
+
+<h2 id="date">Modifier une date</h2>
+<p>Votre convention ou le contrat prévoit autre chose ? Corrigez la date calculée pour cette personne.</p>
+<ol><li>Cliquez sur le <strong>nom de la personne</strong> dans la liste.</li><li>Sous « Pourquoi cette date ? », cliquez sur <strong>« modifier la date »</strong>.</li><li>Choisissez la nouvelle date, puis « Enregistrer la date ».</li></ol>
+<img src="images/modifier-date.png" alt="Le lien modifier la date ouvre un calendrier" class=volet>
+<p>L'échéance se replace dans la liste. La fiche rappelle la date calculée : cliquez sur <strong>« revenir à la date calculée »</strong> pour annuler votre choix. Le changement reste inscrit dans l'historique.</p>
+<img src="images/date-modifiee.png" alt="Date choisie, retour possible au calcul et historique" class=volet>
+<table>
+<tr><th>Votre besoin</th><th>Ce qu'il faut utiliser</th></tr>
+<tr><td>La date calculée est fausse pour une personne</td><td>« modifier la date »</td></tr>
+<tr><td>La date est juste, mais le rendez-vous est déplacé</td><td>« Reporter », avec un motif</td></tr>
+<tr><td>La durée est différente pour tout le monde</td><td><a href="#regle">Adapter la règle</a>, ou <a href="#convention">la convention</a> pour l'essai</td></tr>
+</table>
+<div class="note"><p>Une date que vous avez choisie n'est jamais écrasée, même si vous corrigez ensuite la date d'entrée ou la règle.</p></div>
+
+<h2 id="absence">Enregistrer un retour après une absence</h2>
+<ol><li>Ouvrez la fiche de la personne, puis « Retour après une absence », tout en bas.</li><li>Indiquez la date de reprise et cochez la situation.</li><li>L'outil dit si une visite de reprise ou un entretien est à prévoir. Cliquez sur « Créer l'échéance ».</li></ol>
+<img src="images/retour-absence.png" alt="Questions sur le retour après une absence" class=volet>
+<p><strong>Vos réponses ne sont pas enregistrées.</strong> Seule l'échéance est créée, sans le motif.</p>
+
+<h2 id="convention">Indiquer sa convention collective</h2>
+<p>Dans « Mon entreprise », cherchez votre convention par son nom ou son numéro IDCC, qui figure en général sur le bulletin de paie. Recopiez ensuite les durées d'essai qu'elle prévoit.</p>
+<img src="images/convention.png" alt="Choix de la convention collective">
+<p>Entre la loi, la convention et le contrat, c'est la durée la plus courte qui s'applique. L'outil dit toujours laquelle il a retenue.</p>
+
+<h2 id="regle">Adapter ou créer une règle</h2>
+<p>Dans « Mon entreprise », choisissez l'affichage <strong>Complet</strong> : l'onglet « Règles » apparaît.</p>
+<img src="images/regle.png" alt="Une règle se modifie comme une phrase à trous" class=moyen>
+<ul><li><strong>Adapter</strong> : cliquez sur la règle et changez les mots en vert. L'exemple se recalcule, et l'outil annonce combien d'échéances vont bouger.</li><li><strong>Créer</strong> : cliquez sur « Créer une règle ». Si la date de départ n'existe pas, choisissez « une autre date… » et donnez-lui un nom, par exemple « Fin du permis ». Elle s'ajoute à chaque fiche.</li><li><strong>Ne plus utiliser</strong> : basculez l'interrupteur.</li><li><strong>Revenir en arrière</strong> : « Revenir à la règle d'origine ».</li></ul>
+
+<h2 id="calendrier">Être prévenu par Outlook</h2>
+<div class="note"><p><strong>Quand DueDate RH est fermé, il ne peut pas vous prévenir.</strong> Confiez les rappels à votre calendrier.</p></div>
+<ol><li>Sur le tableau de bord, cliquez sur « Exporter ».</li><li>Cochez les initiales si votre agenda est partagé.</li><li>Cliquez sur « Enregistrer pour mon calendrier », puis ouvrez le fichier : Outlook propose d'ajouter les rendez-vous.</li></ol>
+<img src="images/exporter.png" alt="Export vers le calendrier, Excel ou le papier" class=volet>
+<p>Pour une seule échéance, cliquez sur le nom puis « Ajouter à mon calendrier ». Si une date change ensuite, refaites l'export et supprimez l'ancien rendez-vous.</p>
+
+<h2 id="exporter">Exporter ou imprimer</h2>
+<p>« Exporter » enregistre aussi un tableau pour Excel ou lance l'impression. Seules les échéances affichées sont prises en compte : filtrez d'abord par service ou par semaine si besoin. Pour obtenir un PDF, choisissez « Enregistrer en PDF » comme imprimante.</p>
+
+<h2 id="partager">Partager ses réglages avec un collègue</h2>
+<p>Dans « Mon entreprise », « Enregistrer ma configuration » crée un fichier avec vos règles, vos rubriques et vos durées de convention. Votre collègue clique sur « Ouvrir une configuration ». Ce fichier ne contient aucun salarié.</p>
+<img src="images/partager.png" alt="Partage de la configuration">
+
+<h2 id="pc">Changer de PC, ou retrouver son suivi</h2>
+<ol><li>Sur l'ancien PC, vérifiez que la copie est à jour, puis copiez le fichier « Suivi DueDate RH » sur le nouveau.</li><li>Sur le nouveau, ouvrez DueDate RH et cliquez sur « Ouvrir ma copie ».</li><li>Saisissez votre mot de passe, vérifiez l'aperçu, puis confirmez.</li></ol>
+<div class="note"><p>Une seule personne à la fois doit utiliser ce fichier. Deux PC qui écrivent dans la même copie se gêneraient : l'outil s'arrête alors et vous demande quelle version garder.</p></div>
+
+<h2 id="donnees">Protéger les données</h2>
+<ul><li>Verrouillez votre session Windows quand vous quittez votre poste (touche Windows + L).</li><li>N'enregistrez <strong>aucune information de santé</strong> : ni motif d'arrêt, ni avis médical.</li><li>Les tableaux exportés contiennent les noms en clair : rangez-les dans un dossier protégé, puis supprimez-les.</li><li>Quand une personne est partie et que ses données ne servent plus, supprimez sa fiche.</li><li>Inscrivez ce suivi au registre RGPD de votre entreprise. Une fiche prête à compléter accompagne l'outil.</li></ul>
+</main>
+</body>
+</html>

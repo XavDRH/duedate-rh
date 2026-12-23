@@ -1,0 +1,21 @@
+:root{--encre:#1c2742;--encre-2:#54607a;--page:#e9f0ee;--trait:#cfdbd7;--classeur:#1a6350;--pale:#d5e8e1;--chemise:#fdf1c9}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--encre);font:1.05rem/1.55 "Atkinson Hyperlegible Next Variable","Segoe UI",sans-serif}
+header{background:var(--classeur);color:#fff;padding:.9rem 1.5rem;display:flex;gap:1.5rem;align-items:center;flex-wrap:wrap}
+header strong{font-size:1.2rem} header a{color:#fff;font-weight:600} header a[aria-current]{text-decoration:none;opacity:.85}
+main{max-width:820px;margin:2rem auto;background:#fff;border-radius:12px;padding:2rem 2.4rem}
+h1{font-size:2rem;line-height:1.15;margin:0 0 .6rem} h2{font-size:1.45rem;margin:2.4rem 0 .5rem;line-height:1.2} h3{font-size:1.1rem;margin:1.4rem 0 .3rem}
+a{color:var(--classeur);font-weight:600}
+img{display:block;max-width:100%;border:1px solid var(--trait);border-radius:10px;margin:1rem 0}
+img.volet{max-width:360px} img.moyen{max-width:560px}
+ol,ul{padding-left:1.5rem} li{margin:.35rem 0}
+.etapes{list-style:none;padding:0;counter-reset:e}
+.etapes>li{counter-increment:e;padding:0 0 1.1rem 3.4rem;position:relative}
+.etapes>li::before{content:counter(e);position:absolute;left:0;top:-.1rem;width:2.3rem;height:2.3rem;border-radius:50%;background:var(--classeur);color:#fff;font-weight:700;display:grid;place-items:center}
+.etapes h3{margin:0 0 .2rem;padding-top:.25rem}
+.note{background:var(--chemise);border-radius:10px;padding:.8rem 1.1rem;margin:1.1rem 0} .note p{margin:.2rem 0}
+.sommaire{background:var(--page);border-radius:10px;padding:1rem 1.4rem;columns:2;column-gap:2rem} .sommaire ul{margin:0}
+table{border-collapse:collapse;width:100%} th,td{text-align:left;padding:.5rem .7rem;border-bottom:1px solid var(--trait);vertical-align:top}
+@media(max-width:700px){main{margin:0;border-radius:0;padding:1.3rem} .sommaire{columns:1}}
+@media print{body{background:#fff;font-size:10.5pt} header{display:none} main{margin:0;padding:0;max-width:none} h2{break-after:avoid} img,.etapes>li,.note,tr{break-inside:avoid} img{max-height:7.4cm;width:auto} @page{margin:15mm}}
+@media print{.installation{font-size:9.5pt} .installation img{max-height:4.6cm;margin:.4rem 0} .installation .etapes>li{padding-bottom:.4rem} .installation h2{margin-top:1rem} .installation td,.installation th{padding:.25rem .5rem} .installation .note{margin:.4rem 0;padding:.4rem .8rem}}
