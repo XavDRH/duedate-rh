@@ -8,7 +8,15 @@
     "types": "tsc --noEmit"
   },
   "devDependencies": {
+    "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.1",
+    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
+    "fake-indexeddb": "^6.2.9",
+    "svelte": "^5.63.0",
+    "svelte-check": "^4.8.2",
     "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2"
   }
 }

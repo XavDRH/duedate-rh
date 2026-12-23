@@ -195,7 +195,7 @@ Livrables : application en ligne, code source, tests, fiche RGPD type, liste des
 | Livrable | Contenu et critère d'acceptation |
 |---|---|
 | **Guide d'installation** | 2 pages au plus : une action par étape, une capture par étape, aucun terme technique. Couvre l'installation, le choix du fichier de copie et « si ça ne marche pas ». Une personne non technique réussit seule en le suivant |
-| **Guide utilisateur** | Organisé par besoin (« ajouter un salarié », « adapter une règle », « changer de PC »), avec captures ; accessible aussi depuis l'application, hors ligne |
+| **Guide utilisateur** | Organisé par besoin (« ajouter un salarié », « adapter une règle », « changer de PC »), avec captures. Chapitre obligatoire « **Modifier une date** » : cliquer sur le nom, puis sur « modifier la date » ; revenir à la date calculée ; retrouver le changement dans l'historique ; différence avec « Reporter » ; pour une seule personne, sinon adapter la règle. Guide accessible aussi depuis l'application, hors ligne |
 | **Dépôt GitHub ouvert** | Code, licence libre, page d'accueil (`README`) en français reprenant les guides et le lien vers l'application. Aucune donnée personnelle, ni dans les fichiers ni dans l'historique |
 
 Les guides sont écrits à la fin, sur l'application réelle. Les captures utilisent uniquement le jeu de démonstration.
