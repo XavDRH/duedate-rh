@@ -82,7 +82,7 @@ button:disabled{cursor:default;background:var(--trait);color:var(--encre);border
 .essais h2{font-size:1.3rem}
 .essais>p{margin:.3rem 0 .8rem;color:#cdd5e4}
 .essais ul{list-style:none;margin:0;padding:0}
-.essais li{display:grid;grid-template-columns:250px minmax(0,1fr) auto;gap:1.25rem;align-items:center;padding:.75rem 0;border-top:1px solid #3b4968}
+.essais li{display:grid;grid-template-columns:280px minmax(0,1fr) auto;gap:1.25rem;align-items:center;padding:.75rem 0;border-top:1px solid #3b4968}
 .essais .limite{font-family:var(--titre)}
 .essais .limite strong{display:block;font-size:1.22rem;line-height:1.2}
 .essais .limite span{color:#cdd5e4;font-size:.95rem}
@@ -324,10 +324,11 @@ a.bouton{text-decoration:none;display:inline-block}
   .onglets,.copie,.installer,.bandeau,.frise,.filtres,.annonce,main .bouton,main>div>.lien,dialog{display:none!important}
   main{padding:0;max-width:none}
   .essais{background:none;color:var(--encre);border:2px solid var(--encre)}
-  .essais>p,.essais .limite span,.essais .quoi span{color:var(--encre-2)} .essais .urgent strong{color:inherit}
+  .essais>p,.essais .limite span,.essais .quoi span{color:var(--encre-2)} .essais .urgent strong{color:inherit} .essais .passe strong{color:#fff}
   .essais .passe strong,.date,.prio,.etiq{print-color-adjust:exact;-webkit-print-color-adjust:exact}
   .lignes{overflow:visible} .ligne,.essais li{break-inside:avoid;grid-template-columns:118px minmax(0,1fr) 150px}
-  .essais li{grid-template-columns:250px minmax(0,1fr)}
+  .essais li{grid-template-columns:280px minmax(0,1fr)}
   .groupe h2{break-after:avoid}
 }
 
+.tete>div:first-child{flex:1 1 420px;min-width:0}

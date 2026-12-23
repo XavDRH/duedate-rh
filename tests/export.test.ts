@@ -29,12 +29,13 @@ test('un essai figure à sa date limite, avec une alarme à 9 h le bon jour', ()
   expect(t).toContain('TRIGGER:-P29DT15H'); // 30 jours avant, à 9 h
 });
 test('rappels séparés et noms masqués', () => {
-  const e = d.echeances.find(e => e.regleId === 'autorisation')!;
+  const e = d.echeances.find(e => e.regleId === 'fin-cdd' && e.date === '2027-02-01')!; // rappels à 60 jours (passé) et 30 jours
   const t = deplier(ics({ anonyme: true, rappelsSepares: true }, [e]));
-  expect(t.match(/BEGIN:VEVENT/g)).toHaveLength(3);
+  expect(t.match(/BEGIN:VEVENT/g)).toHaveLength(2);
+  expect(t).not.toContain('Dans 60 jours');
   expect(t).toContain('Dans 30 jours : ');
-  expect(t).toContain('S. N.');
-  expect(t).not.toMatch(/Nguyen|Sophie/);
+  expect(t).toContain('H. P.');
+  expect(t).not.toMatch(/Perrot|Hugo/);
 });
 test('le tableau contient des dates françaises et une ligne par échéance', () => {
   const t = tableauEcheances(d, d.echeances, '2026-12-23');

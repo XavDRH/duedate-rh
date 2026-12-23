@@ -45,7 +45,7 @@ export function creerCalendrier(d: Donnees, echeances: EcheanceSuivie[], options
       .filter(Boolean).join('\n');
     const alertes = [...typeDe(d, e.regleId)?.alertes ?? [7]].sort((a, b) => b - a);
     evenement(e.id, date, titre, description, options.rappelsSepares ? 0 : alertes[0] ?? 0);
-    if (options.rappelsSepares) for (const jours of alertes) if (jours)
+    if (options.rappelsSepares) for (const jours of alertes) if (jours && ajouterJours(date, -jours) >= maintenant.slice(0, 10))
       evenement(e.id + '-' + jours, ajouterJours(date, -jours), 'Dans ' + jours + ' jours : ' + titre, 'Échéance le ' + dateFr(date) + '.', 0);
   }
   return [...lignes, 'END:VCALENDAR'].map(plier).join('\r\n') + '\r\n';

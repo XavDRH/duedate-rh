@@ -33,7 +33,7 @@ export function lireTableau(texte: string): string[][] {
 /** CSV pour Excel en français. Une cellule qui commencerait une formule est neutralisée. */
 export function ecrireCsv(lignes: string[][]): string {
   const cellule = (v: string) => {
-    const sur = /^[=+\-@\t\r]/.test(v) ? "'" + v : v;
+    const sur = /^[=+\-@\t\r]/.test(v) && !/^-?\d+$/.test(v) ? "'" + v : v;
     return /[";\n\r]/.test(sur) ? '"' + sur.replaceAll('"', '""') + '"' : sur;
   };
   return '\uFEFF' + lignes.map(l => l.map(cellule).join(';')).join('\r\n') + '\r\n';

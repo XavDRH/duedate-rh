@@ -86,7 +86,7 @@ test('le modèle fourni se relit sans erreur', () => {
   expect(deviner(modeleImport(d)[0]!, champs(d))).not.toContain('');
 });
 test('une cellule ne peut pas devenir une formule', () => {
-  expect(ecrireCsv([['=1+1', '-2', 'a;b', 'dit "oui"']])).toBe('\uFEFF\'=1+1;\'-2;"a;b";"dit ""oui"""\r\n');
+  expect(ecrireCsv([['=1+1', '-2', '-2+3', 'a;b', 'dit "oui"']])).toBe('\uFEFF\'=1+1;-2;\'-2+3;"a;b";"dit ""oui"""\r\n');
 });
 test('1 000 personnes s’importent en moins de deux secondes', () => {
   const texte = 'Nom;Prénom;Entrée;Contrat\n' + Array.from({ length: 1000 }, (_, i) => `N${i};P;01/12/2026;CDI`).join('\n');
