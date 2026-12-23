@@ -8,10 +8,19 @@ export interface Echeance {
   ajusteeManuellement: boolean;
 }
 
-export function prochaineOccurrence(rep: Repetition, prevue: DateIso, realisee: DateIso, cal: Calendrier): DateIso | null {
+export function prochaineOccurrence(
+  rep: Repetition, prevue: DateIso, realisee: DateIso, cal: Calendrier, origine: DateIso = prevue,
+): DateIso | null {
   if (rep.type === 'aucune') return null;
-  const depart = rep.type === 'fixe' ? prevue : realisee;
-  return appliquerDecalage(depart, rep.intervalle, 'apres', cal);
+  const { valeur, unite } = rep.intervalle;
+  if (valeur <= 0) throw new Error('L’intervalle doit être strictement positif.');
+  if (rep.type === 'apres-realisation') return appliquerDecalage(realisee, rep.intervalle, 'apres', cal);
+
+  verifierDate(prevue);
+  for (let k = 1; ; k++) {
+    const date = appliquerDecalage(origine, { valeur: k * valeur, unite }, 'apres', cal);
+    if (date > prevue) return date;
+  }
 }
 
 export function recalculer(e: Echeance, nouvelleDate: DateIso): Echeance {

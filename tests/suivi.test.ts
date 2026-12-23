@@ -27,3 +27,13 @@ test('classement', () => {
   expect(classer('2027-01-22', j)).toBe('30-jours');
   expect(classer('2027-01-23', j)).toBe('plus-tard');
 });
+
+test('répétition mensuelle à partir d’un 31, sans dérive', () => {
+  const rep = { type: 'fixe', intervalle: { valeur: 1, unite: 'mois' } } as const;
+  expect(prochaineOccurrence(rep, '2027-01-31', '2027-01-31', cal, '2027-01-31')).toBe('2027-02-28');
+  expect(prochaineOccurrence(rep, '2027-02-28', '2027-02-28', cal, '2027-01-31')).toBe('2027-03-31');
+});
+test('intervalle nul refusé', () => {
+  const rep = { type: 'fixe', intervalle: { valeur: 0, unite: 'mois' } } as const;
+  expect(() => prochaineOccurrence(rep, '2027-01-31', '2027-01-31', cal)).toThrow();
+});

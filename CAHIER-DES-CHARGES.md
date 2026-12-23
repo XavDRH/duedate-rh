@@ -77,6 +77,7 @@ L'adresse web doit être **définitive avant la diffusion** : la mémoire du nav
 | Réf. | Exigence | Prio |
 |---|---|---|
 | SUI-1 | Tableau de bord : en retard, 7 jours, 30 jours, plus tard ; filtres par type, service, responsable | P1 |
+| SUI-8 | **Périodes d'essai prioritaires** : bloc à part en tête du tableau de bord, avec la date limite de décision tenant compte du délai de prévenance ; décisions « embauche confirmée », « essai renouvelé », « essai rompu » | P1 |
 | SUI-2 | Statuts : à faire, fait (date), reporté (date et motif court), sans objet | P1 |
 | SUI-3 | Historique des modifications de chaque échéance | P1 |
 | SUI-4 | À l'ouverture, synthèse des retards et des échéances proches ; pastille sur l'icône | P1 |
@@ -142,7 +143,7 @@ Ce sont des **aides au suivi**, pas un avis juridique. La convention collective,
 
 **Visite de reprise et santé.** Un assistant pose les questions (congé maternité ; maladie professionnelle ; accident du travail d'au moins 30 jours ; maladie ou accident non professionnel d'au moins 60 jours ; dispense après préreprise) puis crée l'échéance **sans enregistrer les réponses**. La rédaction en vigueur depuis le 15/06/2026 s'applique aux arrêts délivrés après la publication du décret n° 2026-503 ; les arrêts antérieurs sont à traiter à la main.
 
-**À vérifier avant diffusion** : calcul exact du terme de la période d'essai et effet des suspensions ; accords antérieurs sur la périodicité des entretiens ; suivi adapté (travail de nuit, handicap, jeunes) ; vérification du titre de travail avant embauche. Une relecture par un juriste en droit social est requise.
+**À vérifier avant diffusion** : calcul exact du terme de la période d'essai, de la date limite de décision et effet des suspensions ; accords antérieurs sur la périodicité des entretiens ; suivi adapté (travail de nuit, handicap, jeunes) ; vérification du titre de travail avant embauche. Une relecture par un juriste en droit social est requise.
 
 # 6. Données et protection
 

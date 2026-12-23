@@ -64,6 +64,24 @@ main{max-width:1240px;margin:0 auto;padding:1.75rem 1.75rem 5rem}
 .sem small{font-size:.86rem;color:var(--encre-2);line-height:1.2}
 .sem.ici small{color:var(--encre);font-weight:700}
 
+/* Périodes d'essai : le seul bloc sombre de l'écran */
+.essais{background:var(--encre);color:#fff;border-radius:var(--rayon);padding:1.1rem 1.25rem .5rem;margin-bottom:1.6rem}
+.essais h2{font-size:1.3rem}
+.essais>p{margin:.3rem 0 .8rem;color:#cdd5e4}
+.essais ul{list-style:none;margin:0;padding:0}
+.essais li{display:grid;grid-template-columns:250px minmax(0,1fr) auto;gap:1.25rem;align-items:center;padding:.75rem 0;border-top:1px solid #3b4968}
+.essais .limite{font-family:var(--titre)}
+.essais .limite strong{display:block;font-size:1.22rem;line-height:1.2}
+.essais .limite span{color:#cdd5e4;font-size:.95rem}
+.essais .urgent strong{color:var(--chemise)}
+.essais .passe strong{background:var(--carmin);display:inline-block;padding:.1rem .55rem;border-radius:5px}
+.essais .quoi span{color:#cdd5e4}
+.essais .bouton{background:var(--chemise);border-color:var(--chemise);color:var(--encre)}
+.essais .bouton:hover{background:#ffd95f}
+.essais :focus-visible{outline-color:var(--chemise)}
+.marques b.e{height:20px;background:var(--encre)}
+.prio{font:600 .86rem var(--titre);background:var(--encre);color:#fff;border-radius:5px;padding:.08rem .45rem;margin-left:.5rem;white-space:nowrap}
+
 /* Liste */
 .groupe{margin-bottom:1.6rem}
 .groupe h2{font-size:1.15rem;font-weight:600;margin:0 0 .55rem;display:flex;gap:.5rem;align-items:baseline}
@@ -142,6 +160,7 @@ tbody tr:hover{background:var(--page)}
 @media (max-width:760px){
   main{padding:1.2rem 1rem 6rem} .barre{padding:.5rem 1rem 0;gap:.6rem 1rem} .copie{order:2} .onglets{order:3;width:100%}
   .ligne{grid-template-columns:64px minmax(0,1fr);row-gap:.3rem} .delai,.ligne>.bouton,.ligne>.tampon{grid-column:2;justify-self:start}
+  .essais li{grid-template-columns:1fr;gap:.4rem} .essais li .bouton{justify-self:start}
   .date{grid-row:1/4} .choix{grid-template-columns:1fr}
 }
 </style>
@@ -161,6 +180,7 @@ tbody tr:hover{background:var(--page)}
     <div><h1 id="phrase"></h1><p>Mercredi 23 décembre 2026</p></div>
     <button class="bouton">Ajouter une échéance</button>
   </div>
+  <div id="essais"></div>
   <section class="frise" aria-label="Les dix prochaines semaines"><div class="semaines" id="frise"></div></section>
   <div id="liste"></div>
 </main>
@@ -191,43 +211,48 @@ const J=864e5, AUJ=Date.UTC(2026,11,23), LUNDI=Date.UTC(2026,11,21);
 const M=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
 const ML=['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
 const P=[['Belhadj','Karim','CDI','Atelier','01/11/2026'],['Carpentier','Inès','CDI','Comptabilité','18/09/2026'],['Fontaine','Léa','CDD','Accueil','30/11/2026'],['Guérin','Paul','CDI','Commerce','06/10/2026'],['Haddad','Nora','CDI','Atelier','12/01/2026'],['Lemoine','Julie','CDI','Commerce','16/11/2026'],['Nguyen','Sophie','CDI','Études','02/03/2023'],['Oudin','Marc','CDI','Direction','09/12/2022'],['Perrot','Hugo','CDD','Logistique','01/12/2026'],['Roussel','Anaïs','CDI','Études','16/02/2023']];
-const E=[['2026-12-09',7,"Entretien de parcours professionnel"],['2026-12-18',1,"Visite d'information et de prévention"],['2026-12-24',0,"Fin de période d'essai"],['2026-12-28',2,"Fin de période d'essai"],['2026-12-30',6,"Renouvellement d'autorisation de travail"],['2027-01-05',3,"Visite d'information et de prévention"],['2027-01-11',4,"Entretien de parcours professionnel"],['2027-01-15',5,"Fin de période d'essai"],['2027-01-15',8,"Fin de contrat à durée déterminée"],['2027-02-01',0,"Visite d'information et de prévention"],['2027-02-15',5,"Visite d'information et de prévention"],['2027-02-16',9,"Entretien de parcours professionnel"],['2027-02-26',8,"Visite d'information et de prévention"]]
- .map(([d,p,t],i)=>({id:i,t:Date.parse(d),p:P[p],type:t,faite:false,calc:Date.parse(d),histo:['1er déc., échéance créée']}));
+const E=[['2026-12-09',7,"Entretien de parcours professionnel"],['2026-12-18',1,"Visite d'information et de prévention"],['2026-12-29',2,"Fin de période d'essai",'2026-12-27'],['2026-12-31',0,"Fin de période d'essai",'2026-12-17'],['2026-12-30',6,"Renouvellement d'autorisation de travail"],['2027-01-06',3,"Visite d'information et de prévention"],['2027-01-12',4,"Entretien de parcours professionnel"],['2027-01-15',5,"Fin de période d'essai",'2027-01-01'],['2027-01-15',8,"Fin de contrat à durée déterminée"],['2027-02-01',0,"Visite d'information et de prévention"],['2027-02-16',5,"Visite d'information et de prévention"],['2027-02-16',9,"Entretien de parcours professionnel"],['2027-03-01',8,"Visite d'information et de prévention"]]
+ .map(([d,p,t,l],i)=>({id:i,limite:l?Date.parse(l):null,t:Date.parse(d),p:P[p],type:t,faite:false,calc:Date.parse(d),histo:['1er déc., échéance créée']}));
 const $=s=>document.querySelector(s), h=s=>s.replace(/</g,'&lt;');
 const ecart=e=>Math.round((e.t-AUJ)/J), etat=e=>ecart(e)<0?'r':ecart(e)<=7?'s':'n';
-const nom=e=>e.p[1]+' '+e.p[0], court=t=>{const d=new Date(t);return d.getUTCDate()+' '+M[d.getUTCMonth()]};
+const nom=e=>e.p[1]+' '+e.p[0], court=t=>{const d=new Date(t);return (d.getUTCDate()===1?'1er':d.getUTCDate())+' '+M[d.getUTCMonth()]};
 const delai=n=>n<-1?`${-n} jours de retard`:n===-1?'1 jour de retard':n===0?"aujourd'hui":n===1?'demain':`dans ${n} jours`;
+const jl=e=>Math.round((e.limite-AUJ)/J), aDecider=e=>e.limite!==null&&!e.faite&&jl(e)<=30;
 const pl=(n,s)=>n+' '+s+(n>1?'s':'');
 let filtre=null, neuf=null, minuteur;
 const semDe=e=>ecart(e)<0?-1:Math.floor((e.t-LUNDI)/J/7);
 
 function rendre(){
-  const af=E.filter(e=>!e.faite), r=af.filter(e=>etat(e)==='r').length, s=af.filter(e=>etat(e)==='s').length;
-  $('#phrase').innerHTML=r?`<span class="retard-txt">${pl(r,'échéance')} en retard</span>${s?`, ${s} dans les 7 jours`:''}`:s?`${pl(s,'échéance')} dans les 7 jours`:'Tout est à jour';
+  const af=E.filter(e=>!e.faite), D=E.filter(aDecider).sort((a,b)=>a.limite-b.limite), au=af.filter(e=>!aDecider(e)), r=au.filter(e=>etat(e)==='r').length, s=au.filter(e=>etat(e)==='s').length;
+  const bouts=[D.length?`${D.length} période${D.length>1?'s':''} d'essai à décider`:'',r?`<span class="retard-txt">${pl(r,'échéance')} en retard</span>`:'',!D.length&&!r&&s?`${pl(s,'échéance')} dans les 7 jours`:''].filter(Boolean);
+  $('#phrase').innerHTML=bouts.join(', ')||'Tout est à jour';
+  $('#essais').innerHTML=D.length?`<section class="essais" aria-labelledby="te"><h2 id="te">Périodes d'essai à décider</h2><p>Sans décision à temps, le contrat se poursuit.</p><ul>${D.map(e=>`<li><div class="limite ${jl(e)<0?'passe':jl(e)<=7?'urgent':''}">${jl(e)<0?`<strong>Délai dépassé</strong><br><span>il fallait décider d'ici le ${court(e.limite)}</span>`:`<strong>Décidez d'ici le ${court(e.limite)}</strong><span>${delai(jl(e))}</span>`}</div><button class="quoi" data-o="${e.id}"><strong>${h(nom(e))}</strong><span>${e.p[2]}, ${e.p[3]}. Fin de l'essai le ${court(e.t)}</span></button><button class="bouton" data-o="${e.id}">Décider</button></li>`).join('')}</ul></section>`:'';
   let tete='<div class="mois">En retard</div>',col='',dernier=-1,mois=[];
   for(let i=0;i<10;i++){const m=new Date(LUNDI+i*7*J+3*J).getUTCMonth();if(m!==dernier){mois.push([m,0]);dernier=m}mois.at(-1)[1]++}
   tete+=mois.map(([m,n])=>`<div class="mois" style="grid-column:span ${n}">${ML[m]}</div>`).join('');
   for(let i=-1;i<10;i++){
     const l=af.filter(e=>semDe(e)===i), a=LUNDI+i*7*J;
     const lib=i<0?(l.length?'à traiter':'rien'):i===0?'cette semaine':'du '+court(a);
-    col+=`<button class="sem${i===0?' ici':''}" data-s="${i}" aria-pressed="${filtre===i}" aria-label="${i<0?'En retard':lib}, ${pl(l.length,'échéance')}"><span class="marques">${l.map(e=>`<b class="${etat(e)}"></b>`).join('')}</span><small>${lib}</small></button>`;
+    col+=`<button class="sem${i===0?' ici':''}" data-s="${i}" aria-pressed="${filtre===i}" aria-label="${i<0?'En retard':lib}, ${pl(l.length,'échéance')}"><span class="marques">${l.map(e=>`<b class="${e.limite!==null?'e':etat(e)}"></b>`).join('')}</span><small>${lib}</small></button>`;
   }
   $('#frise').innerHTML=tete+col;
   const G=[['En retard',e=>ecart(e)<0],['Dans les 7 jours',e=>ecart(e)>=0&&ecart(e)<=7],['Dans les 30 jours',e=>ecart(e)>7&&ecart(e)<=30],['Plus tard',e=>ecart(e)>30]];
-  const vus=E.filter(e=>filtre===null||semDe(e)===filtre);
+  const vus=E.filter(e=>!aDecider(e)&&(filtre===null||semDe(e)===filtre));
   $('#liste').innerHTML=(filtre!==null?`<p><button class="bouton leger" id="tout">Voir toutes les échéances</button></p>`:'')+(G.map(([t,f])=>{
     const l=vus.filter(f);return l.length?`<section class="groupe"><h2>${t} <span>${l.filter(e=>!e.faite).length}</span></h2><ul class="lignes">${l.map(ligne).join('')}</ul></section>`:''}).join('')||'<div class="vide"><h2>Rien cette semaine-là</h2>Choisissez une autre semaine sur la frise.</div>');
   neuf=null;
 }
 function ligne(e){const d=new Date(e.t);
   return `<li class="ligne ${etat(e)}${e.faite?' faite':''}"><div class="date"><strong>${d.getUTCDate()}</strong><span>${M[d.getUTCMonth()]}</span></div>
-  <button class="quoi" data-o="${e.id}"><strong>${h(nom(e))}</strong><span>${h(e.type)}</span></button>
+  <button class="quoi" data-o="${e.id}"><strong>${h(nom(e))}</strong><span>${h(e.type)}</span>${e.limite!==null?'<span class="prio">Prioritaire</span>':''}</button>
   <div class="delai">${e.faite?'':delai(ecart(e))}</div>${e.faite?`<span class="tampon${neuf===e.id?' neuf':''}">Fait le 23 déc.</span>`:`<button class="bouton leger" data-f="${e.id}">Marquer comme fait</button>`}</li>`}
 function ouvrir(e){
   const c=etat(e);
   $('#volet').innerHTML=`<header><div><h2 id="vtitre">${h(e.type)}</h2><p style="margin:.35rem 0 0">${h(nom(e))}, ${e.p[2]}, ${e.p[3]}</p></div><button class="fermer" data-x>Fermer</button></header>
   <div class="gros ${c}"><strong>${court(e.t)} ${new Date(e.t).getUTCFullYear()}</strong><span>${delai(ecart(e))}</span></div>
-  <div class="actions"><button class="bouton" data-f="${e.id}">Marquer comme fait</button><button class="bouton leger">Reporter</button><button class="bouton leger">Sans objet</button></div>
+  ${e.limite===null?`<div class="actions"><button class="bouton" data-f="${e.id}">Marquer comme fait</button><button class="bouton leger">Reporter</button><button class="bouton leger">Sans objet</button></div>`
+   :`<h3>Quelle est votre décision ?</h3><p class="source">${jl(e)<0?`Le délai de prévenance n'est plus entier depuis le ${court(e.limite)}. Vérifiez les conséquences avant de rompre l'essai.`:`Pour rompre l'essai en respectant le délai de prévenance, prévenez la personne au plus tard le ${court(e.limite)}.`}</p>
+   <div class="actions"><button class="bouton" data-f="${e.id}">Embauche confirmée</button>${e.p[2]==='CDI'?`<button class="bouton leger" data-m="${e.id}">Essai renouvelé</button>`:''}<button class="bouton leger" data-f="${e.id}">Essai rompu</button></div>`}
   <h3>À faire</h3><div class="cases"><label><input type="checkbox" checked>Prévenir le responsable</label><label><input type="checkbox">Convoquer la personne</label><label><input type="checkbox">Classer le document signé</label></div>
   <h3>Pourquoi cette date ?</h3>${e.t===e.calc
     ?`<p class="source">Calculée à partir de la date d'entrée, le ${e.p[4]}. Votre convention collective peut prévoir autre chose : <button class="lien" data-m="${e.id}">modifier la date</button>.</p>`

@@ -34,7 +34,7 @@ Reprendre la maquette, sans la réinterpréter.
 | Élément | Décision |
 |---|---|
 | Couleurs | encre `#1c2742`, encre secondaire `#54607a`, page `#e9f0ee`, trait `#cfdbd7`, classeur `#1a6350`, chemise `#f4c63d`, carmin `#b0213b` |
-| Sens | Carmin = retard, et rien d'autre. Jaune = 7 jours. Vert = plus tard et actions |
+| Sens | Encre sur fond plein = période d'essai à décider. Carmin = retard ou délai dépassé, et rien d'autre. Jaune = 7 jours. Vert = plus tard et actions |
 | Titres, dates | Bricolage Grotesque |
 | Texte | Atkinson Hyperlegible Next, 16 px minimum, 13,5 px pour les légendes |
 | Signature | La frise de dix semaines, cliquable pour filtrer la liste |
@@ -88,6 +88,30 @@ test('intervalle nul refusé', () => {
 - [ ] **Step 2: Vérifier l'échec**, **Step 3: corriger**, **Step 4: `npm test` et `npm run types` passent**
 - [ ] **Step 5: Commit** : `fix: répétition fixe sans dérive en fin de mois`
 
+### Task 1 bis: Date limite de décision d'une période d'essai
+
+**Files:** Modify `src/moteur/essai.ts`, `src/moteur/regles.ts` ; Test `tests/essai.test.ts` (ajout seulement)
+
+**Interfaces — Produces:** `dateLimiteDecision(debut: DateIso, finEssai: DateIso): DateIso` ; champ `prioritaire?: boolean` ajouté à `Regle`.
+
+**Convention, à confirmer par le juriste :** dernier jour où l'employeur peut prévenir pour que le délai de prévenance tienne entier dans l'essai. Délai selon la présence au jour où il prévient : moins de 8 jours écoulés, 1 jour ; jusqu'à 1 mois, 2 jours ; à partir de 1 mois, 14 jours ; à partir de 3 mois, 1 mois. Essai de moins de 7 jours : pas de délai, la fonction renvoie `finEssai`. Chercher en reculant depuis `finEssai` la première date `d` telle que `d + délai(d) <= finEssai`, sans descendre sous `debut`. Une fin antérieure au début lève une erreur.
+
+- [ ] **Step 1: Ajouter les tests**
+
+```ts
+test('date limite de décision', () => {
+  expect(dateLimiteDecision('2026-09-01', '2026-10-31')).toBe('2026-10-17'); // 2 mois : 14 jours
+  expect(dateLimiteDecision('2026-12-01', '2027-03-31')).toBe('2027-02-28'); // 4 mois : 1 mois dès 3 mois de présence
+  expect(dateLimiteDecision('2026-11-30', '2026-12-29')).toBe('2026-12-27'); // CDD : 2 jours
+  expect(dateLimiteDecision('2027-01-04', '2027-01-13')).toBe('2027-01-11'); // moins de 8 jours : 1 jour
+  expect(dateLimiteDecision('2027-01-04', '2027-01-06')).toBe('2027-01-06'); // essai très court
+  expect(() => dateLimiteDecision('2027-01-04', '2027-01-01')).toThrow();
+});
+```
+
+- [ ] **Step 2: Vérifier l'échec**, **Step 3: écrire**, **Step 4: tests et types passent**
+- [ ] **Step 5: Commit** : `feat: date limite de décision en période d'essai`
+
 ### Task 2: Modèle et actions
 
 **Files:** Create `src/donnees/modele.ts`, `src/donnees/actions.ts`, `src/donnees/regles-depart.ts` ; Test `tests/actions.test.ts`
@@ -105,6 +129,7 @@ export interface Personne {
 export interface EcheanceSuivie extends Echeance {
   id: string; personneId: string | null; regleId: string | null; libelle: string;
   dateCalculee: DateIso | null; // null si saisie à la main ; tenue à jour même quand la date est ajustée
+  decisionAvant: DateIso | null; // périodes d'essai seulement, recalculée dès que la date ou l'entrée change
   origine: DateIso; realiseeLe?: DateIso; motif?: string; note?: string;
 }
 export interface Evenement { quand: string; echeanceId: string; texte: string } // quand : ISO avec heure
@@ -130,12 +155,17 @@ export function ajusterDate(d: Donnees, id: string, date: DateIso, c: Contexte):
 export function retablirDate(d: Donnees, id: string, c: Contexte): Donnees;               // revient à dateCalculee
 export function reporter(d: Donnees, id: string, date: DateIso, motif: string, c: Contexte): Donnees;
 export function classerSansObjet(d: Donnees, id: string, motif: string, c: Contexte): Donnees;
+export function decider(d: Donnees, id: string, decision: 'confirmee' | 'rompue', le: DateIso, c: Contexte): Donnees; // = faite, décision au journal
+export function renouvelerEssai(d: Donnees, id: string, nouvelleFin: DateIso, c: Contexte): Donnees; // CDI, une seule fois
+export function essaisADecider(d: Donnees, aujourdhui: DateIso): EcheanceSuivie[]; // decisionAvant dans 30 jours ou dépassée, triés par decisionAvant
 export function aTraiter(d: Donnees): EcheanceSuivie[]; // triées ; exclut fait, sans objet et personnes archivées
 ```
 
 **Règles de comportement**
 
 - Règles de départ, avec leur source en commentaire : fin d'essai CDI ; fin d'essai CDD ; visite d'information, 3 mois après l'entrée ; entretien de parcours, 1 an après l'entrée puis tous les 4 ans après réalisation.
+- **Les périodes d'essai sont prioritaires** : les deux règles d'essai portent `prioritaire: true` et leurs échéances une `decisionAvant`.
+- `renouvelerEssai` refuse un CDD, un second renouvellement, une date non postérieure ou au-delà du plafond légal (4, 6 ou 8 mois selon la catégorie).
 - À la création d'une personne, une date calculée **antérieure à aujourd'hui** ne crée pas d'échéance.
 - Une échéance reportée reste à traiter, à sa nouvelle date, et n'est plus recalculée.
 - **Ajuster** corrige une date mal calculée (convention collective) ; **reporter** déplace un rendez-vous et demande un motif. Une date ajustée n'est plus écrasée par le calcul. La rétablir la rend de nouveau automatique.
@@ -158,6 +188,9 @@ export function aTraiter(d: Donnees): EcheanceSuivie[]; // triées ; exclut fait
 | Date ajustée au 2027-02-20, puis entrée corrigée | reste au `2027-02-20`, statut `a-faire`, `dateCalculee` mise à jour |
 | Date rétablie ensuite | prend la nouvelle `dateCalculee`, redevient automatique, deux lignes au journal |
 | Entretien répété, puis entrée corrigée | l'entretien suivant ne bouge pas |
+| Essais de trois personnes, limites au 17/12, 27/12 et 15/02 | `essaisADecider` rend les deux premières, dans cet ordre |
+| Fin d'essai ajustée ou renouvelée | `decisionAvant` recalculée |
+| Renouvellement en CDD, deux fois, ou trop long | refusé avec un message clair |
 | Archivage puis suppression | absente de `aTraiter` ; plus aucune trace dans `echeances` ni `journal` |
 | Chaque action | objet reçu inchangé, `revision` + 1, une ligne au journal pour les changements d'échéance |
 | `verifierPersonne` | un message par champ fautif, aucun sur une fiche correcte |
@@ -261,7 +294,7 @@ export const magasin: {
 - Bouton « Installer DueDate RH » dans la barre, affiché seulement si le navigateur le permet (`beforeinstallprompt`) et masqué une fois installée ; sans lui, tout fonctionne dans l'onglet.
 - Nouvelle version : bandeau « Une nouvelle version est prête » avec « Mettre à jour » ; jamais de rechargement automatique, et bouton inactif tant qu'un formulaire est ouvert.
 - Politique de sécurité dans le HTML construit : `default-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'`.
-- Pastille sur l'icône (`navigator.setAppBadge`) : nombre de retards.
+- Pastille sur l'icône (`navigator.setAppBadge`) : retards et essais à décider dans les 7 jours, sans double compte.
 
 - [ ] **Step 1: Écrire** l'ossature : barre du haut, deux onglets, état de la copie, couleurs et polices de la maquette
 - [ ] **Step 2: Vérifier** : `npm test`, `npm run types`, `npm run build` passent
@@ -272,14 +305,16 @@ export const magasin: {
 
 **Files:** Create `src/interface/Echeances.svelte`, `Frise.svelte`, `Ligne.svelte`, `Volet.svelte`, `FormulaireEcheance.svelte`, `Annonce.svelte`, `src/interface/textes.ts` ; Test `tests/textes.test.ts`
 
-**Interfaces — Produces:** `delaiEnMots(jours: number): string` ; `phraseDuJour(retards: number, septJours: number): string` ; `semaines(aujourdhui: DateIso, n: number): { debut: DateIso; mois: string }[]` (semaines commençant le lundi).
+**Interfaces — Produces:** `delaiEnMots(jours: number): string` ; `phraseDuJour(essais: number, retards: number, septJours: number): string` ; `semaines(aujourdhui: DateIso, n: number): { debut: DateIso; mois: string }[]` (semaines commençant le lundi).
 
+- **« Périodes d'essai à décider »**, avant la frise, seul bloc sombre de l'écran : « Décidez d'ici le … », ou « Délai dépassé ». Ces échéances ne sont pas répétées dans la liste en dessous. Les essais plus lointains restent dans la liste avec l'étiquette « Prioritaire ». Marque haute et sombre sur la frise. La phrase d'accueil commence par elles.
+- Volet d'un essai : « Embauche confirmée », « Essai renouvelé » (CDI seulement, avec rappel des conditions : accord de branche, clause au contrat, accord écrit du salarié), « Essai rompu ». Délai dépassé : inviter à vérifier les conséquences, sans affirmer que la rupture est impossible.
 - Phrase d'accueil, frise, groupes « En retard », « Dans les 7 jours », « Dans les 30 jours », « Plus tard », volet et tampon comme dans la maquette. Filtres par type, service et responsable.
 - Volet : « Marquer comme fait » (date modifiable, aujourd'hui par défaut), « Reporter » (date et motif), « Sans objet » (motif), historique. Section « Pourquoi cette date ? » : la phrase se termine par le lien **« modifier la date »**, qui ouvre un calendrier sur place (« Enregistrer la date », « Annuler »). Date ajustée : « Date choisie par vous. Le calcul donnait le … », avec « Modifier la date » et « revenir à la date calculée ».
 - Les échéances faites pendant la session restent visibles avec leur tampon ; au-delà, un lien « Voir les échéances traitées ».
 - Vide : « Aucune échéance pour l'instant. Ajoutez une personne : ses échéances se calculent toutes seules. »
 
-- [ ] **Step 1: Tester `textes.ts`** : `-14` → « 14 jours de retard », `-1` → « 1 jour de retard », `0` → « aujourd'hui », `1` → « demain », `5` → « dans 5 jours » ; `(2, 3)` → « 2 échéances en retard, 3 dans les 7 jours », `(0, 1)` → « 1 échéance dans les 7 jours », `(0, 0)` → « Tout est à jour » ; première semaine du 2026-12-23 : `2026-12-21`
+- [ ] **Step 1: Tester `textes.ts`** : `-14` → « 14 jours de retard », `-1` → « 1 jour de retard », `0` → « aujourd'hui », `1` → « demain », `5` → « dans 5 jours » ; `(3, 2, 1)` → « 3 périodes d'essai à décider, 2 échéances en retard », `(0, 2, 3)` → « 2 échéances en retard, 3 dans les 7 jours », `(1, 0, 4)` → « 1 période d'essai à décider », `(0, 0, 1)` → « 1 échéance dans les 7 jours », `(0, 0, 0)` → « Tout est à jour » ; première semaine du 2026-12-23 : `2026-12-21`
 - [ ] **Step 2: Écrire les écrans**
 - [ ] **Step 3: Contrôle de Claude** : comparaison avec la maquette à 1366 × 768 et 375 px ; parcours complet au clavier ; « Annuler » ; 20 000 échéances affichées en moins d'une seconde (groupe « Plus tard » replié au-delà de 50)
 - [ ] **Step 4: Commit** : `feat: tableau de bord`
