@@ -111,4 +111,4 @@ Paie, gestion des congés et des temps, partage multi-utilisateur en temps réel
 | Code | Dépôt GitHub ouvert |
 | Accompagnement | Guide d'installation et guide utilisateur pour un public non technique |
 
-Points ouverts : adresse qui reçoit les retours ; adresse web et hébergement ; licence du code ; vérification du nom (marques INPI, nom de domaine).
+Points ouverts : adresse web et hébergement ; vérification du nom (marques INPI, nom de domaine).

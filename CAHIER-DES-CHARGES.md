@@ -204,10 +204,9 @@ Les guides sont écrits à la fin, sur l'application réelle. Les captures utili
 
 # 10. Décisions à prendre
 
-Décidé : application web installable, avec mémoire sur le poste ; produit **gratuit**, sans pilote, retours demandés aux adoptants.
+Décidé : application web installable, avec mémoire sur le poste ; produit **gratuit**, sans pilote, retours demandés aux adoptants ; licence MIT ; retours par e-mail depuis l'application.
 
 Restent à décider :
 
 1. Adresse web définitive et hébergeur (GitHub Pages, lié au dépôt ouvert, est la piste la plus simple).
-2. Adresse de réception des retours, qui sera publique, et licence libre du code.
-3. Qui relit les règles juridiques, et à quel rythme.
+2. Qui relit les règles juridiques, et à quel rythme.
