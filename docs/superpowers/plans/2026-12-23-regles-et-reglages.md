@@ -165,6 +165,7 @@ export function creerRetour(d: Donnees, personneId: string, s: { reprise: DateIs
 - « Pour qui ? », « Me prévenir », « À faire », « Source ». Aucun contrat coché : refus expliqué.
 - Avant d'enregistrer : « 8 échéances à recalculer. Celles déjà traitées et les dates que vous avez modifiées ne bougeront pas. », d'après `mesurerEffet`.
 - « Nouvelle version » : les deux phrases côte à côte, « Garder la mienne » ou « Prendre la nouvelle ».
+- Boutons « Dupliquer », « Revenir à la règle d'origine » (règle modifiée), « Supprimer » (règle créée, avec confirmation du nombre d'échéances retirées).
 - Règle d'essai : pas d'éditeur, lien vers « Mon entreprise ».
 
 - [ ] **Step 1: Tester `phraseRegle`** : « 3 mois après la date d'entrée, puis tous les 5 ans » ; « 1 an après la date d'entrée, puis tous les 4 ans » ; « 2 jours ouvrables après la date d'entrée, pour les CDD » ; « À la fin de contrat, pour les CDD » ; « 2 mois avant la fin d'autorisation de travail »
