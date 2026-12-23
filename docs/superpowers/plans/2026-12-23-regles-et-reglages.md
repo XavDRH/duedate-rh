@@ -53,9 +53,9 @@ export function premiereOccurrence(regle: Regle, fiche: Fiche, cal: Calendrier, 
 | `derniere` connue, répétition après réalisation | `derniere` + intervalle, **même si la date est passée** |
 | `apres-autre` | `null` (créée par l'action) |
 
-- [ ] **Step 1: Écrire les tests**, aujourd'hui = `2026-12-23` : visite entrée `2026-10-06` → `2027-01-06` ; état des lieux à 8 ans, entrée `2015-03-02` → `2031-03-02` ; entretien, entrée `2015-03-02` → `null`, avec `derniere` `2024-03-14` → `2028-03-14`, avec `2020-05-04` → `2024-05-04` ; condition `sauf` vraie et fausse, et rubrique absente avec `sauf` : la règle s'applique
-- [ ] **Step 2: échec vérifié**, **Step 3: écrire**, **Step 4: tests et types passent**
-- [ ] **Step 5: Commit** : `feat: première occurrence et règles liées`
+- [x] **Step 1: Écrire les tests**, aujourd'hui = `2026-12-23` : visite entrée `2026-10-06` → `2027-01-06` ; état des lieux à 8 ans, entrée `2015-03-02` → `2031-03-02` ; entretien, entrée `2015-03-02` → `null`, avec `derniere` `2024-03-14` → `2028-03-14`, avec `2020-05-04` → `2024-05-04` ; condition `sauf` vraie et fausse, et rubrique absente avec `sauf` : la règle s'applique
+- [x] **Step 2: échec vérifié**, **Step 3: écrire**, **Step 4: tests et types passent**
+- [x] **Step 5: Commit** : `feat: première occurrence et règles liées`
 
 ### Task 2: Format 2 et catalogue
 
@@ -101,9 +101,9 @@ export function nouveauteDisponible(d: Donnees, id: string): boolean;    // vers
 
 Rubriques fournies : « Fin d'autorisation de travail » (date) et « Suivi médical renforcé » (oui-non, lié au poste, sans autre précision). Elles sont masquées tant qu'elles ne servent pas.
 
-- [ ] **Step 1: Écrire les tests** : un suivi de version 1 réel (produit par les fonctions du lot 2 et figé dans le test) s'ouvre sans perte ; règle modifiée conservée quand le catalogue avance, nouveauté signalée ; règle désactivée absente de `typesActifs` ; identifiants du catalogue uniques et chaque `apres-autre` pointe vers une règle existante ; version 3 : `plus-recent`
-- [ ] **Step 2: échec vérifié**, **Step 3: écrire**, **Step 4: tests et types passent**
-- [ ] **Step 5: Commit** : `feat: catalogue de règles et format 2`
+- [x] **Step 1: Écrire les tests** : un suivi de version 1 réel (produit par les fonctions du lot 2 et figé dans le test) s'ouvre sans perte ; règle modifiée conservée quand le catalogue avance, nouveauté signalée ; règle désactivée absente de `typesActifs` ; identifiants du catalogue uniques et chaque `apres-autre` pointe vers une règle existante ; version 3 : `plus-recent`
+- [x] **Step 2: échec vérifié**, **Step 3: écrire**, **Step 4: tests et types passent**
+- [x] **Step 5: Commit** : `feat: catalogue de règles et format 2`
 
 ### Task 3: Actions
 
@@ -135,7 +135,7 @@ export function creerRetour(d: Donnees, personneId: string, s: { reprise: DateIs
 - `creerRetour` : visite 8 jours calendaires après la reprise ; entretien à la date de reprise, sauf entretien connu dans les 12 mois précédents. Le journal dit « Échéance ajoutée. », sans motif.
 - Dispense de visite : seulement si la visite de préreprise date de moins de 30 jours et n'a demandé aucun aménagement.
 
-- [ ] **Step 1: Écrire les tests** :
+- [x] **Step 1: Écrire les tests** :
 
 | Test | Attendu |
 |---|---|
@@ -151,8 +151,8 @@ export function creerRetour(d: Donnees, personneId: string, s: { reprise: DateIs
 | `creerRetour` | aucun mot de la situation dans le suivi sérialisé |
 | Alsace-Moselle activée | échéances en jours ouvrables recalculées |
 
-- [ ] **Step 2: échec vérifié**, **Step 3: écrire**, **Step 4: tests et types passent**
-- [ ] **Step 5: Commit** : `feat: gestion des règles et retour d'absence`
+- [x] **Step 2: échec vérifié**, **Step 3: écrire**, **Step 4: tests et types passent**
+- [x] **Step 5: Commit** : `feat: gestion des règles et retour d'absence`
 
 ### Task 4: Écran « Règles »
 
@@ -168,10 +168,10 @@ export function creerRetour(d: Donnees, personneId: string, s: { reprise: DateIs
 - Boutons « Dupliquer », « Revenir à la règle d'origine » (règle modifiée), « Supprimer » (règle créée, avec confirmation du nombre d'échéances retirées).
 - Règle d'essai : pas d'éditeur, lien vers « Mon entreprise ».
 
-- [ ] **Step 1: Tester `phraseRegle`** : « 3 mois après la date d'entrée, puis tous les 5 ans » ; « 1 an après la date d'entrée, puis tous les 4 ans » ; « 2 jours ouvrables après la date d'entrée, pour les CDD » ; « À la fin de contrat, pour les CDD » ; « 2 mois avant la fin d'autorisation de travail »
-- [ ] **Step 2: Écrire les écrans**, **Step 3: tests, types et construction passent**
-- [ ] **Step 4: Contrôle de Claude** : fidélité à la maquette, clavier, création complète d'une règle « Permis » avec sa rubrique, 375 px
-- [ ] **Step 5: Commit** : `feat: écran des règles`
+- [x] **Step 1: Tester `phraseRegle`** : « 3 mois après la date d'entrée, puis tous les 5 ans » ; « 1 an après la date d'entrée, puis tous les 4 ans » ; « 2 jours ouvrables après la date d'entrée, pour les CDD » ; « À la fin de contrat, pour les CDD » ; « 2 mois avant la fin d'autorisation de travail »
+- [x] **Step 2: Écrire les écrans**, **Step 3: tests, types et construction passent**
+- [x] **Step 4: Contrôle de Claude** : fidélité à la maquette, clavier, création complète d'une règle « Permis » avec sa rubrique, 375 px
+- [x] **Step 5: Commit** : `feat: écran des règles`
 
 ### Task 5: Personnes et suivi
 
@@ -184,9 +184,9 @@ export function creerRetour(d: Donnees, personneId: string, s: { reprise: DateIs
 - **Tableau de bord** : étiquette « À préparer » dès la première alerte d'une échéance lointaine ; elle rejoint alors le groupe « Dans les 30 jours », renommé « À préparer » si elle est au-delà.
 - `explication` s'appuie sur `phraseRegle` pour toutes les règles, au lieu de cas particuliers.
 
-- [ ] **Step 1: Écrire**, **Step 2: tests, types et construction passent**
-- [ ] **Step 3: Contrôle de Claude** : salarié de 2019 complété, reprise dans chaque situation, recherche du motif dans la mémoire et dans la copie (absent), cases conservées après réouverture
-- [ ] **Step 4: Commit** : `feat: salariés en poste, rubriques et retour d'absence`
+- [x] **Step 1: Écrire**, **Step 2: tests, types et construction passent**
+- [x] **Step 3: Contrôle de Claude** : salarié de 2019 complété, reprise dans chaque situation, recherche du motif dans la mémoire et dans la copie (absent), cases conservées après réouverture
+- [x] **Step 4: Commit** : `feat: salariés en poste, rubriques et retour d'absence`
 
 ### Task 6: Réglages, configuration et démonstration
 
@@ -198,15 +198,15 @@ export function creerRetour(d: Donnees, personneId: string, s: { reprise: DateIs
 - **Partager ma configuration** : fichier lisible contenant règles, rubriques, réglages et convention. Exclus : personnes, échéances, journal, nom et logo de l'organisation. À l'ouverture : résumé, effet mesuré, confirmation, copie de sécurité.
 - **Démonstration** : depuis l'accueil, dix personnes fictives, bandeau permanent « Démonstration » avec « Effacer et commencer ». Aucune copie automatique dans ce mode, et rien n'est repris dans le vrai suivi.
 
-- [ ] **Step 1: Écrire les tests** : aller-retour identique ; aucun nom, prénom, date de naissance ni matricule dans l'export d'un suivi rempli ; personnes et échéances traitées intactes après application ; copie chiffrée, fichier quelconque ou règle invalide refusés ; démonstration valide pour `lireDonnees` à trois dates différentes
-- [ ] **Step 2: échec vérifié**, **Step 3: écrire**, **Step 4: tests, types et construction passent**
-- [ ] **Step 5: Contrôle de Claude** à l'écran, **Step 6: Commit** : `feat: réglages, partage de configuration et démonstration`
+- [x] **Step 1: Écrire les tests** : aller-retour identique ; aucun nom, prénom, date de naissance ni matricule dans l'export d'un suivi rempli ; personnes et échéances traitées intactes après application ; copie chiffrée, fichier quelconque ou règle invalide refusés ; démonstration valide pour `lireDonnees` à trois dates différentes
+- [x] **Step 2: échec vérifié**, **Step 3: écrire**, **Step 4: tests, types et construction passent**
+- [x] **Step 5: Contrôle de Claude** à l'écran, **Step 6: Commit** : `feat: réglages, partage de configuration et démonstration`
 
 ---
 
 ## Contrôle final
 
-- [ ] **Claude** : suivi du lot 2 ouvert dans la nouvelle version ; volume de 20 000 échéances avec changement de règle ; recherche de données personnelles et d'appels externes ; alertes `npm audit` examinées
+- [x] **Claude** : suivi du lot 2 ouvert dans la nouvelle version ; volume de 20 000 échéances avec changement de règle ; recherche de données personnelles et d'appels externes ; alertes `npm audit` examinées
 - [ ] **Vous** : créer une règle propre à votre entreprise sans aide. Si une étape vous arrête, c'est l'écran qu'il faut revoir
 
 ## À faire relire par un juriste (s'ajoute aux lots 1 et 2)
@@ -214,3 +214,9 @@ export function creerRetour(d: Donnees, personneId: string, s: { reprise: DateIs
 - Première date de l'état des lieux pour les salariés en poste avant la loi du 24 octobre 2025, et effet des anciens entretiens tous les deux ans.
 - Entretien prévu dans les deux années précédant les 60 ans (art. L6315-1, V) : contenu particulier, non suivi par une règle séparée.
 - Point de départ des 8 jours de la visite de reprise.
+
+## Réalisation (23/12/2026)
+
+- Tâche 1 par Codex. Tâches 2 à 6 par Claude, à la demande de l'utilisateur, Codex ayant atteint sa limite d'utilisation. **Une relecture par Codex reste à faire** : le code des tâches 2 à 6 n'a pas été relu par un autre que son auteur.
+- Écarts : groupe « À préparer » séparé sur le tableau de bord (au lieu d'un groupe renommé) ; rubriques non affichées en colonnes ; une nouvelle date se crée directement depuis l'éditeur de règle.
+- `npm audit` : 4 alertes modérées dans `glob` et `minimatch`, utilisés à la fabrication par `vite-plugin-pwa`, absents de l'application livrée. À revoir avant la mise en ligne.
