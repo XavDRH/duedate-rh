@@ -204,6 +204,7 @@ export function decider(d: Donnees, id: string, decision: 'confirmee' | 'rompue'
   const e = echeance(d, id);
   if (!e.decisionAvant) throw new Error('Choisissez une période d’essai.');
   if (!dateValide(le)) throw new Error('Indiquez une date de décision valide.');
+  if (decision === 'rompue' && le > e.date) throw new Error('La date de rupture ne peut pas dépasser la fin de l’essai.');
   const texte = decision === 'confirmee' ? 'Embauche confirmée' : 'Période d’essai rompue';
   return enregistrer(d, { ...e, statut: 'fait', realiseeLe: le }, texte + ' le ' + dateFr(le) + '.', c);
 }
@@ -214,6 +215,7 @@ export function renouvelerEssai(d: Donnees, id: string, nouvelleFin: DateIso, c:
   if (e.regleId !== 'essai-cdi' || p.contrat !== 'CDI' || !p.categorie)
     throw new Error('Seule une période d’essai en CDI peut être renouvelée.');
   if (e.essaiRenouvele) throw new Error('Cette période d’essai a déjà été renouvelée.');
+  if (c.aujourdhui > e.date) throw new Error('Cet essai est terminé et ne peut plus être renouvelé.');
   if (!dateValide(nouvelleFin) || nouvelleFin <= e.date)
     throw new Error('La nouvelle fin doit être postérieure à la fin actuelle.');
   const ajout = convention(d, p)?.renouvellement;

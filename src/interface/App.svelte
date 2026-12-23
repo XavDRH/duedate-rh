@@ -2,7 +2,11 @@
   import { onMount } from 'svelte';
   import { registerSW } from 'virtual:pwa-register';
   import { magasin } from '../application/magasin.svelte';
-  import { donneesVides } from '../donnees/modele';
+  import Accueil from './Accueil.svelte';
+  import Copies from './Copies.svelte';
+  import Entreprise from './Entreprise.svelte';
+  import Erreur from './Erreur.svelte';
+  import Personnes from './Personnes.svelte';
   import Echeances from './Echeances.svelte';
   import Annonce from './Annonce.svelte';
 
@@ -11,7 +15,21 @@
   let installation = $state.raw<Installation | null>(null);
   let miseAJour = $state(false);
   let demandee = false;
-  let formulaireOuvert = $state(false);
+  let copies: Copies;
+  let copieOuverte = $state(false);
+  let ficheOuverte = $state(false);
+  let voletOuvert = $state(false);
+  let entrepriseModifiee = $state(false);
+  let premier = $state(false);
+  const formulaireOuvert = $derived(copieOuverte || ficheOuverte || voletOuvert || entrepriseModifiee);
+  function naviguer(rubrique: string) {
+    vue = rubrique;
+    premier = entrepriseModifiee = false;
+  }
+  function continuer(creation: boolean) {
+    naviguer(creation ? 'Mon entreprise' : 'Échéances');
+    premier = creation;
+  }
   const lecture = $derived(magasin.mode === 'lecture');
   const copie = $derived(magasin.copie);
   const raisons = {
@@ -64,18 +82,19 @@
   <div class="marque">DueDate <span>RH</span></div>
   {#if magasin.donnees}
     <nav class="onglets" aria-label="Rubriques">
-      {#each ['Échéances', 'Personnes'] as rubrique}
+      {#each ['Échéances', 'Personnes', 'Mon entreprise'] as rubrique}
         <button class="onglet" aria-current={vue === rubrique ? 'page' : undefined}
-          onclick={() => vue = rubrique}>{rubrique}</button>
+          onclick={() => naviguer(rubrique)}>{rubrique}</button>
       {/each}
     </nav>
-    <div class={['copie', { coupee: copie.type === 'interrompue' }]} role="status">
+    <button class={['copie', { coupee: copie.type === 'interrompue' }]} onclick={() => copies.afficherCopies()}>
       {#if lecture}Lecture seule
       {:else if copie.type === 'a-jour'}
         <i></i>Copie à jour à {new Date(copie.quand).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
       {:else if copie.type === 'interrompue'}Copie interrompue
+      {:else if magasin.derniereCopie}Copie manuelle
       {:else}Sans copie{/if}
-    </div>
+    </button>
   {/if}
   {#if installation}
     <button class="bouton leger installer" onclick={installer}>Installer DueDate RH</button>
@@ -100,34 +119,31 @@
   </div>
 {/if}
 
+{#if magasin.rappel}
+  <div class="bandeau" role="status">
+    Pensez à enregistrer une copie de votre suivi.
+    <button class="bouton" onclick={() => copies.choisir(true)}>Enregistrer une copie maintenant</button>
+  </div>
+{/if}
 <main>
   {#if magasin.mode === 'chargement'}
     <p role="status">Ouverture du suivi…</p>
   {:else if magasin.mode === 'erreur'}
-    <p role="alert">{magasin.erreur === 'plus-recent'
-      ? 'Mettez à jour l’application pour ouvrir ce suivi.'
-      : 'Impossible de lire le suivi sur ce poste. Les données ont été conservées.'}</p>
+    <Erreur ouvrir={() => copies.ouvrir()} />
   {:else if !magasin.donnees}
-    <div class="accueil">
-      <h1>Vos échéances RH, toujours à temps.</h1>
-      <p>Votre suivi est enregistré sur ce poste.</p>
-      <section class="carte">
-        <h2>Première utilisation</h2>
-        <p>Sans copie, vous risquez de perdre votre suivi si les données du navigateur sont effacées.</p>
-        <button class="bouton" disabled={lecture}
-          onclick={() => magasin.demarrer(donneesVides(crypto.randomUUID()))}>Commencer sans copie</button>
-      </section>
-    </div>
+    <Accueil choisir={() => copies.choisir()} ouvrir={() => copies.ouvrir()} continuer={() => continuer(true)} />
   {:else}
     <div hidden={vue !== 'Échéances'}>
-      <Echeances bind:formulaireOuvert />
+      {#key magasin.donnees.jeu}<Echeances bind:formulaireOuvert={voletOuvert} />{/key}
     </div>
     {#if vue === 'Personnes'}
-      <div class="tete"><h1>{vue}</h1></div>
-      <div class="carte">
-        <p>{magasin.donnees.personnes.length ? 'La liste des personnes sera disponible prochainement.' : 'Aucune personne enregistrée.'}</p>
-      </div>
+      <Personnes bind:ouvert={ficheOuverte} />
+    {:else if vue === 'Mon entreprise'}
+      {#key magasin.donnees.entreprise}
+        <Entreprise {premier} terminer={() => continuer(false)} bind:modifie={entrepriseModifiee} />
+      {/key}
     {/if}
   {/if}
 </main>
+<Copies bind:this={copies} bind:ouvert={copieOuverte} {continuer} />
 <Annonce {formulaireOuvert} />

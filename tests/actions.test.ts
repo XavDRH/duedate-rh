@@ -217,3 +217,12 @@ test('les dates du journal sont affichées en français', () => {
     renouvelerEssai(d, 'n2', '2027-04-05', c),
   ]) expect(suite.journal[0]?.texte).toContain('05/04/2027');
 });
+
+test('après la fin, seule une rupture intervenue au plus tard le dernier jour peut être consignée', () => {
+  const apres = { ...c, aujourdhui: '2027-04-01' };
+  expect(() => decider(d, 'n2', 'rompue', '2027-04-01', apres)).toThrow(/fin de l’essai/);
+  expect(parId(decider(d, 'n2', 'rompue', '2027-03-31', apres), 'n2').statut).toBe('fait');
+  expect(parId(decider(d, 'n2', 'confirmee', '2027-04-01', apres), 'n2').statut).toBe('fait');
+  expect(() => renouvelerEssai(d, 'n2', '2027-05-31', apres)).toThrow(/terminé/);
+  expect(() => renouvelerEssai(d, 'n2', '2027-05-31', { ...c, aujourdhui: '2027-03-31' })).not.toThrow();
+});

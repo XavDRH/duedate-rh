@@ -4,7 +4,7 @@
   import { ajusterDate, classerSansObjet, decider, marquerFaite, renouvelerEssai, reporter, retablirDate } from '../donnees/actions';
   import type { EcheanceSuivie, Personne } from '../donnees/modele';
   import { ecartJours } from '../moteur/dates';
-  import { couleur, court, delaiEnMots, explication, nom, traitee } from './textes';
+  import { couleur, court, delaiEnMots, explication, jourJournal, nom, traitee } from './textes';
   import FormulaireEcheance from './FormulaireEcheance.svelte';
 
   let { e, p, fermer, retenir }: {
@@ -12,7 +12,9 @@
   } = $props();
   const d = $derived(magasin.donnees!);
   const lecture = $derived(magasin.mode !== 'ecriture');
-  const renouvelable = $derived(p?.contrat === 'CDI' && !e?.essaiRenouvele &&
+  const termine = $derived(e && e.date < magasin.aujourdhui);
+  const finPhrase = (date: string) => court(date).replace(/\.$/, '') + '.';
+  const renouvelable = $derived(!termine && p?.contrat === 'CDI' && !e?.essaiRenouvele &&
     p.categorie && d.entreprise.essais[p.categorie]?.renouvellement !== 'non');
   const historique = $derived(d.journal.filter(l => l.echeanceId === e?.id).reverse());
   let dialogue: HTMLDialogElement;
@@ -34,7 +36,7 @@
     if (choix) retour = document.activeElement as HTMLElement;
     action = choix;
     date = choix === 'modifier' || choix === 'Reporter' ? e!.date
-      : choix === 'Essai renouvelé' ? '' : magasin.aujourdhui;
+      : choix === 'Essai renouvelé' || (choix === 'Essai rompu' && termine) ? '' : magasin.aujourdhui;
     await tick();
     if (choix) dialogue.querySelector<HTMLInputElement>('form input')?.focus();
     else (retour?.isConnected ? retour : dialogue.querySelector<HTMLButtonElement>('button.lien'))?.focus();
@@ -83,7 +85,7 @@
       <label for="date-action">{action === 'Marquer comme fait' ? 'Date de réalisation'
         : action === 'Essai renouvelé' ? 'Nouvelle fin de l’essai'
         : action === 'modifier' || action === 'Reporter' ? 'Nouvelle date' : 'Date de décision'}</label>
-      <input id="date-action" type="date" required bind:value={date} />
+      <input id="date-action" type="date" required max={action === 'Essai rompu' ? e?.date : undefined} bind:value={date} />
     {/if}
     {#if action === 'Reporter' || action === 'Sans objet'}
       <label for="motif">Motif</label>
@@ -119,12 +121,15 @@
       {#if e.decisionAvant}
         <h3>Quelle est votre décision ?</h3>
         <p class="source">
-          {#if e.decisionAvant < magasin.aujourdhui}
-            Le délai de prévenance n'est plus entier depuis le {court(e.decisionAvant)}. Vérifiez les conséquences avant de rompre l'essai.
+          {#if termine}
+            L'essai est terminé depuis le {finPhrase(e.date)} S'il n'a pas été rompu avant, le contrat se poursuit normalement.
+          {:else if e.decisionAvant < magasin.aujourdhui}
+            Le délai de prévenance n'est plus entier depuis le {finPhrase(e.decisionAvant)} Vérifiez les conséquences avant de rompre l'essai.
           {:else}
-            Pour rompre l'essai en respectant le délai de prévenance, prévenez la personne au plus tard le {court(e.decisionAvant)}.
+            Pour rompre l'essai en respectant le délai de prévenance, prévenez la personne au plus tard le {finPhrase(e.decisionAvant)}
           {/if}
         </p>
+        {#if termine}<p class="source">Choisissez « Essai rompu » uniquement pour une rupture à une date antérieure ou égale à la fin de l'essai.</p>{/if}
       {/if}
       {#if action && action !== 'modifier'}
         {@render formulaire()}
@@ -156,7 +161,7 @@
     <h3>Historique</h3>
     <ul class="histo">
       {#each historique as ligne}
-        <li>{court(ligne.quand.slice(0, 10))}, {ligne.texte}</li>
+        <li>{jourJournal(ligne.quand)}, {ligne.texte}</li>
       {:else}<li>Aucune modification.</li>{/each}
     </ul>
   {/if}

@@ -25,3 +25,12 @@ test('les semaines commencent le lundi et portent le mois du jeudi', () => {
   expect(court('2027-01-01')).toBe('1er janv.');
   expect(court('2026-12-24')).toBe('24 déc.');
 });
+
+import { jourJournal } from '../src/interface/textes';
+
+test('le journal affiche le jour local, même autour de minuit', () => {
+  for (const heure of [0, 23]) {
+    const instant = new Date(2027, 0, 1, heure, 30);
+    expect(jourJournal(instant.toISOString())).toBe('1er janv.');
+  }
+});

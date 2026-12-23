@@ -13,6 +13,11 @@ export function court(date: DateIso) {
   return (jour === 1 ? '1er' : jour) + ' ' + mois[Number(date.slice(5, 7)) - 1];
 }
 
+export function jourJournal(quand: string) {
+  const date = new Date(quand);
+  return court(new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10));
+}
+
 export function dateLongue(date: DateIso, complete = false) {
   const texte = new Date(date).toLocaleDateString('fr-FR', complete
     ? { dateStyle: 'full', timeZone: 'UTC' } : { month: 'long', timeZone: 'UTC' });

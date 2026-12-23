@@ -26,7 +26,32 @@ let aujourdhui = $state(jourLocal());
 let message = $state('');
 let precedent = $state.raw<Donnees | null>(null);
 let memoire: Memoire;
-let lien: LienCopie | null = null;
+let lien = $state.raw<LienCopie | null>(null);
+let exclusif = $state(false);
+let derniereCopie = $state('');
+let debutSuivi = $state('');
+
+function lireRappel() {
+  if (!donnees) return;
+  const cle = 'duedate-rh.' + donnees.jeu;
+  try {
+    derniereCopie = localStorage.getItem(cle + '.copie') ?? '';
+    debutSuivi = localStorage.getItem(cle + '.debut') ?? aujourdhui;
+    localStorage.setItem(cle + '.debut', debutSuivi);
+  } catch {
+    debutSuivi = aujourdhui;
+  }
+}
+
+function noterCopie() {
+  if (!donnees || mode !== 'ecriture') return;
+  derniereCopie = aujourdhui;
+  try {
+    localStorage.setItem('duedate-rh.' + donnees.jeu + '.copie', aujourdhui);
+  } catch {
+    message = 'La date de la copie n’a pas pu être mémorisée.';
+  }
+}
 let file = Promise.resolve();
 let delai: number | undefined;
 let minuit: number;
@@ -48,8 +73,8 @@ function actualiserJour() {
   minuit = window.setTimeout(actualiserJour, demain.getTime() - Date.now());
 }
 
-function enfiler(operation: () => Promise<void>) {
-  if (mode !== 'ecriture') return Promise.resolve();
+function enfiler(operation: () => Promise<void>, restauration = false) {
+  if (mode !== 'ecriture' && !(restauration && exclusif && erreur === 'illisible')) return Promise.resolve();
   file = file.then(operation).catch(() => {
     message = 'L’enregistrement a échoué. Les modifications n’ont pas été conservées.';
   });
@@ -85,7 +110,7 @@ async function enregistrer(suite: Donnees, annonce = '', avant: Donnees | null =
   programmerCopie();
 }
 
-function appliquer(action: (d: Donnees, c: Contexte) => Donnees, annonce = '') {
+function appliquer(action: (d: Donnees, c: Contexte) => Donnees, annonce: string | ((suite: Donnees) => string) = '') {
   return enfiler(async () => {
     if (!donnees) return;
     let suite: Donnees;
@@ -96,7 +121,7 @@ function appliquer(action: (d: Donnees, c: Contexte) => Donnees, annonce = '') {
       message = e instanceof Error ? e.message : 'Cette modification est impossible.';
       return;
     }
-    if (suite !== donnees) await enregistrer(suite, annonce, donnees);
+    if (suite !== donnees) await enregistrer(suite, typeof annonce === 'string' ? annonce : annonce(suite), donnees);
   });
 }
 
@@ -108,20 +133,52 @@ function annuler() {
 
 function demarrer(d: Donnees) {
   return enfiler(async () => {
-    if (!donnees) await enregistrer(lireDonnees(d));
+    if (!donnees) {
+      await enregistrer(lireDonnees(d));
+      lireRappel();
+    }
   });
 }
 
-function remplacer(d: Donnees) {
+// La lecture habituelle valide le suivi. En cas d'échec, récupérer l'original sans le convertir.
+function lireBrut(): Promise<unknown> {
+  return new Promise((resoudre, refuser) => {
+    const ouverture = indexedDB.open('duedate-rh');
+    ouverture.onerror = () => refuser(ouverture.error);
+    ouverture.onsuccess = () => {
+      const base = ouverture.result;
+      if (!base.objectStoreNames.contains('memoire')) {
+        base.close();
+        refuser();
+        return;
+      }
+      const requete = base.transaction('memoire').objectStore('memoire').getAll('suivi');
+      requete.onsuccess = () => requete.result.length ? resoudre(requete.result[0]) : refuser();
+      requete.onerror = () => refuser(requete.error);
+      base.close();
+    };
+  });
+}
+
+function remplacer(d: Donnees, nouveau: LienCopie | null = null) {
   return enfiler(async () => {
     const suite = lireDonnees(d);
-    if (donnees) await memoire.garderSecurite(donnees);
-    // Le suivi restauré ne doit jamais écraser l’ancien fichier.
-    if (lien) await memoire.ecrireLien(null);
+    if (erreur === 'illisible') await memoire.garderSecurite(await lireBrut());
+    else if (donnees) await memoire.garderSecurite(donnees);
+    clearTimeout(delai);
+    await memoire.ecrireLien(null);
     lien = null;
     copie = { type: 'aucune' };
     await enregistrer(suite, 'Suivi restauré.');
-  });
+    erreur = null;
+    mode = 'ecriture';
+    lireRappel();
+    pastille();
+    if (nouveau) {
+      lien = nouveau;
+      await copier();
+    }
+  }, true);
 }
 
 function relierCopie(nouveau: LienCopie | null) {
@@ -147,11 +204,19 @@ async function retablirCopie() {
 }
 
 async function charger() {
-  donnees = await memoire.lire();
-  lien = await memoire.lireLien();
-  precedent = null;
-  copie = { type: 'aucune' };
-  mode = 'lecture';
+  try {
+    donnees = await memoire.lire();
+    lien = await memoire.lireLien();
+    precedent = null;
+    copie = { type: 'aucune' };
+    erreur = null;
+    mode = exclusif ? 'ecriture' : 'lecture';
+  } catch (e) {
+    if (!(e instanceof ErreurFormat)) throw e;
+    donnees = null;
+    erreur = e.raison;
+    mode = 'erreur';
+  }
 }
 
 async function ouvrir() {
@@ -160,24 +225,35 @@ async function ouvrir() {
     await charger();
     if (!navigator.locks) return;
     await navigator.locks.request('duedate-rh', async () => {
+      exclusif = true;
       await charger();
-      mode = 'ecriture';
+      lireRappel();
       actualiserJour();
       navigator.storage?.persist?.().then(valeur => persistant = valeur).catch(() => {});
       await enfiler(copier);
       await new Promise<void>(liberer => window.addEventListener('pagehide', () => {
+        exclusif = false;
         clearTimeout(delai);
         mode = 'lecture';
         void file.then(liberer);
       }, { once: true }));
     });
   } catch (e) {
+    exclusif = false;
     erreur = e instanceof ErreurFormat ? e.raison : 'illisible';
     mode = 'erreur';
   }
 }
 
 export const magasin = {
+  get fichier() { return lien?.fichier; },
+  get restaurationPossible() { return exclusif && erreur === 'illisible'; },
+  get derniereCopie() { return derniereCopie; },
+  get rappel() {
+    const date = derniereCopie || debutSuivi;
+    return mode === 'ecriture' && !lien && !!date && ajouterJours(date, 7) <= aujourdhui;
+  },
+  lireBrut, noterCopie, copierMaintenant: () => enfiler(copier),
   get donnees() { return donnees; },
   get mode() { return mode; },
   get erreur() { return erreur; },

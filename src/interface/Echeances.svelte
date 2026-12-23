@@ -113,14 +113,16 @@
         {const jours = $derived(ecartJours(jour, limite))}
         <li>
           <div class={['limite', jours < 0 ? 'passe' : jours <= 7 ? 'urgent' : '']}>
-            {#if jours < 0}
+            {#if e.date < jour}
+              <strong>Essai terminé</strong><br><span>depuis le {court(e.date)}</span>
+            {:else if jours < 0}
               <strong>Délai dépassé</strong><br><span>il fallait décider d'ici le {court(limite)}</span>
             {:else}
               <strong>Décidez d'ici le {court(limite)}</strong><span>{delaiEnMots(jours)}</span>
             {/if}
           </div>
           <button class="quoi" data-id={e.id} onclick={() => ouvrir(e.id)}>
-            <strong>{nom(p)}</strong><span>{p.contrat}{p.service ? ', ' + p.service : ''}. Fin de l'essai le {court(e.date)}</span>
+            <strong>{nom(p)}</strong><span>{p.contrat}{p.service ? ', ' + p.service : ''}{#if e.date >= jour}. Fin de l'essai le {court(e.date)}{/if}</span>
           </button>
           <button class="bouton" disabled={magasin.mode !== 'ecriture'} onclick={() => ouvrir(e.id)}>Décider</button>
         </li>
