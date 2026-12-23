@@ -71,7 +71,7 @@ Reprendre la maquette, sans la réinterpréter.
 
 **Interfaces — Produces:** `prochaineOccurrence(rep, prevue, realisee, cal, origine: DateIso = prevue): DateIso | null`. En répétition fixe, renvoie la première date `origine + k × intervalle` (k ≥ 1) strictement après `prevue`. Un intervalle nul ou négatif lève une erreur.
 
-- [ ] **Step 1: Ajouter les tests**
+- [x] **Step 1: Ajouter les tests**
 
 ```ts
 test('répétition mensuelle à partir d’un 31, sans dérive', () => {
@@ -85,8 +85,8 @@ test('intervalle nul refusé', () => {
 });
 ```
 
-- [ ] **Step 2: Vérifier l'échec**, **Step 3: corriger**, **Step 4: `npm test` et `npm run types` passent**
-- [ ] **Step 5: Commit** : `fix: répétition fixe sans dérive en fin de mois`
+- [x] **Step 2: Vérifier l'échec**, **Step 3: corriger**, **Step 4: `npm test` et `npm run types` passent**
+- [x] **Step 5: Commit** : `fix: répétition fixe sans dérive en fin de mois`
 
 ### Task 1 bis: Date limite de décision d'une période d'essai
 
@@ -96,7 +96,7 @@ test('intervalle nul refusé', () => {
 
 **Convention, à confirmer par le juriste :** dernier jour où l'employeur peut prévenir pour que le délai de prévenance tienne entier dans l'essai. Délai selon la présence au jour où il prévient : moins de 8 jours écoulés, 1 jour ; jusqu'à 1 mois, 2 jours ; à partir de 1 mois, 14 jours ; à partir de 3 mois, 1 mois. Essai de moins de 7 jours : pas de délai, la fonction renvoie `finEssai`. Chercher en reculant depuis `finEssai` la première date `d` telle que `d + délai(d) <= finEssai`, sans descendre sous `debut`. Une fin antérieure au début lève une erreur.
 
-- [ ] **Step 1: Ajouter les tests**
+- [x] **Step 1: Ajouter les tests**
 
 ```ts
 test('date limite de décision', () => {
@@ -109,8 +109,8 @@ test('date limite de décision', () => {
 });
 ```
 
-- [ ] **Step 2: Vérifier l'échec**, **Step 3: écrire**, **Step 4: tests et types passent**
-- [ ] **Step 5: Commit** : `feat: date limite de décision en période d'essai`
+- [x] **Step 2: Vérifier l'échec**, **Step 3: écrire**, **Step 4: tests et types passent**
+- [x] **Step 5: Commit** : `feat: date limite de décision en période d'essai`
 
 ### Task 1 ter: Essai selon la loi, la convention et le contrat
 
@@ -138,7 +138,7 @@ export function calculerEssai(s: SaisieEssai): ResultatEssai | null;
 - Durée en jours : dernier jour inclus. Durée négative ou non entière, suspension négative : erreur.
 - `calculerEcheance` (calculs `essai-cdi` et `essai-cdd`) passe par `calculerEssai`, avec les rubriques facultatives `essaiConvention` et `essaiContrat` (textes `"3 mois"`, `"45 jours"`, `"0 jours"`) et `suspension` (texte `"12"`). Un texte illisible lève une erreur. Sans elles, les résultats ne changent pas.
 
-- [ ] **Step 1: Ajouter les tests**
+- [x] **Step 1: Ajouter les tests**
 
 ```ts
 test('la durée la plus courte s’applique', () => {
@@ -160,8 +160,8 @@ test('CDD raccourci par le contrat', () => {
 
 Dans `regles.test.ts` : cadre entré le 2026-09-01 avec `essaiConvention: '3 mois'` → `2026-11-30` ; `essaiContrat: '0 jours'` → `null` ; `essaiConvention: 'trois'` → erreur.
 
-- [ ] **Step 2: Vérifier l'échec**, **Step 3: écrire**, **Step 4: tests et types passent**
-- [ ] **Step 5: Commit** : `feat: essai selon loi, convention et contrat`
+- [x] **Step 2: Vérifier l'échec**, **Step 3: écrire**, **Step 4: tests et types passent**
+- [x] **Step 5: Commit** : `feat: essai selon loi, convention et contrat`
 
 ### Task 2: Modèle et actions
 
@@ -234,7 +234,7 @@ export function aTraiter(d: Donnees): EcheanceSuivie[]; // triées ; exclut fait
 - « Annuler » (interface) rétablit l'objet `Donnees` précédent avec une `revision` supérieure : pas de fonction dédiée.
 - Contrôles : nom, prénom et date d'entrée obligatoires ; fin de contrat obligatoire en CDD et postérieure à l'entrée ; naissance antérieure à l'entrée.
 
-- [ ] **Step 1: Écrire les tests**, avec un contexte au `2026-12-23` et des identifiants `n1`, `n2`… :
+- [x] **Step 1: Écrire les tests**, avec un contexte au `2026-12-23` et des identifiants `n1`, `n2`… :
 
 | Test | Attendu |
 |---|---|
@@ -256,8 +256,8 @@ export function aTraiter(d: Donnees): EcheanceSuivie[]; // triées ; exclut fait
 | `verifierPersonne` | un message par champ fautif, aucun sur une fiche correcte |
 | `lireDonnees` | aller-retour JSON identique ; `{}` et `null` : `illisible` ; `version: 2` : `plus-recent` |
 
-- [ ] **Step 2: Vérifier l'échec**, **Step 3: écrire les trois fichiers**, **Step 4: tests et types passent**
-- [ ] **Step 5: Commit** : `feat: modèle et actions`
+- [x] **Step 2: Vérifier l'échec**, **Step 3: écrire les trois fichiers**, **Step 4: tests et types passent**
+- [x] **Step 5: Commit** : `feat: modèle et actions`
 
 ### Task 3: Mémoire du poste
 
@@ -282,9 +282,9 @@ IndexedDB sans bibliothèque, une seule table clé-valeur. Avant toute évolutio
 
 `// ponytail: tout le suivi est réécrit à chaque modification ; passer à une table par type si l'enregistrement dépasse 100 ms.`
 
-- [ ] **Step 1: Écrire les tests** : première lecture `null` ; écriture, réouverture, contenu identique ; contenu `{}` : `ErreurFormat` et contenu brut toujours présent ; quatre copies de sécurité : trois gardées, les plus récentes ; 1 000 personnes et 20 000 échéances écrites puis relues à l'identique.
-- [ ] **Step 2: Vérifier l'échec**, **Step 3: écrire**, **Step 4: tests et types passent**
-- [ ] **Step 5: Commit** : `feat: mémoire du poste`
+- [x] **Step 1: Écrire les tests** : première lecture `null` ; écriture, réouverture, contenu identique ; contenu `{}` : `ErreurFormat` et contenu brut toujours présent ; quatre copies de sécurité : trois gardées, les plus récentes ; 1 000 personnes et 20 000 échéances écrites puis relues à l'identique.
+- [x] **Step 2: Vérifier l'échec**, **Step 3: écrire**, **Step 4: tests et types passent**
+- [x] **Step 5: Commit** : `feat: mémoire du poste`
 
 ### Task 4: Chiffrement
 
@@ -302,9 +302,9 @@ export class MotDePasseIncorrect extends Error {}
 
 Fichier : JSON `{ format: 'duedate-rh', version: 1, jeu, revision, sel, iv, contenu }`, binaires en base64, `iv` de 12 octets renouvelé à chaque écriture. `jeu` et `revision` sont authentifiés (données associées AES-GCM). `crypto.subtle` uniquement.
 
-- [ ] **Step 1: Écrire les tests** : aller-retour identique avec accents ; mauvais mot de passe : `MotDePasseIncorrect` ; en-tête modifié à la main : refus ; deux chiffrements du même contenu différents ; aucun nom lisible dans le fichier ; `lireEntete('bonjour')` et `lireEntete('{}')` : `null` ; suivi de 20 000 échéances accepté (pas de `String.fromCharCode(...tout)`).
-- [ ] **Step 2: Vérifier l'échec**, **Step 3: écrire**, **Step 4: tests et types passent**
-- [ ] **Step 5: Commit** : `feat: copies chiffrées`
+- [x] **Step 1: Écrire les tests** : aller-retour identique avec accents ; mauvais mot de passe : `MotDePasseIncorrect` ; en-tête modifié à la main : refus ; deux chiffrements du même contenu différents ; aucun nom lisible dans le fichier ; `lireEntete('bonjour')` et `lireEntete('{}')` : `null` ; suivi de 20 000 échéances accepté (pas de `String.fromCharCode(...tout)`).
+- [x] **Step 2: Vérifier l'échec**, **Step 3: écrire**, **Step 4: tests et types passent**
+- [x] **Step 5: Commit** : `feat: copies chiffrées`
 
 ### Task 5: Copie automatique
 
@@ -325,9 +325,9 @@ export function lireCopie(f: File, motDePasse: string): Promise<Donnees>;
 - `ecrireCopie` contrôle l'autorisation (`queryPermission`, sans la demander), puis compare `lastModified` avec `lien.modifieLe`. S'ils diffèrent, elle n'écrit rien et rend `modifiee-ailleurs`.
 - Un fichier `copie` ou `autre` n'est jamais choisi comme destination sans l'écran correspondant (tâche 8).
 
-- [ ] **Step 1: Écrire les tests** : écriture puis lecture identique ; autorisation absente, fichier supprimé, fichier modifié ailleurs, écriture en erreur : la bonne raison, et le contenu du fichier inchangé ; `examinerFichier` sur les trois cas.
-- [ ] **Step 2: Vérifier l'échec**, **Step 3: écrire**, **Step 4: tests et types passent**
-- [ ] **Step 5: Commit** : `feat: copie automatique`
+- [x] **Step 1: Écrire les tests** : écriture puis lecture identique ; autorisation absente, fichier supprimé, fichier modifié ailleurs, écriture en erreur : la bonne raison, et le contenu du fichier inchangé ; `examinerFichier` sur les trois cas.
+- [x] **Step 2: Vérifier l'échec**, **Step 3: écrire**, **Step 4: tests et types passent**
+- [x] **Step 5: Commit** : `feat: copie automatique`
 
 ### Task 6: Application installable et état partagé
 
@@ -356,10 +356,10 @@ export const magasin: {
 - Politique de sécurité dans le HTML construit : `default-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'`.
 - Pastille sur l'icône (`navigator.setAppBadge`) : retards et essais à décider dans les 7 jours, sans double compte.
 
-- [ ] **Step 1: Écrire** l'ossature : barre du haut, deux onglets, état de la copie, couleurs et polices de la maquette
-- [ ] **Step 2: Vérifier** : `npm test`, `npm run types`, `npm run build` passent
-- [ ] **Step 3: Contrôle de Claude** : console sans erreur ; aucune requête externe ; rechargement hors ligne ; seconde fenêtre en lecture, qui prend la main à la fermeture de la première
-- [ ] **Step 4: Commit** : `feat: application installable`
+- [x] **Step 1: Écrire** l'ossature : barre du haut, deux onglets, état de la copie, couleurs et polices de la maquette
+- [x] **Step 2: Vérifier** : `npm test`, `npm run types`, `npm run build` passent
+- [x] **Step 3: Contrôle de Claude** : console sans erreur ; aucune requête externe ; rechargement hors ligne ; seconde fenêtre en lecture, qui prend la main à la fermeture de la première
+- [x] **Step 4: Commit** : `feat: application installable`
 
 ### Task 7: Tableau de bord
 
@@ -375,10 +375,10 @@ export const magasin: {
 - Les échéances faites pendant la session restent visibles avec leur tampon ; au-delà, un lien « Voir les échéances traitées ».
 - Vide : « Aucune échéance pour l'instant. Ajoutez une personne : ses échéances se calculent toutes seules. »
 
-- [ ] **Step 1: Tester `textes.ts`** : `-14` → « 14 jours de retard », `-1` → « 1 jour de retard », `0` → « aujourd'hui », `1` → « demain », `5` → « dans 5 jours » ; `(3, 2, 1)` → « 3 périodes d'essai à décider, 2 échéances en retard », `(0, 2, 3)` → « 2 échéances en retard, 3 dans les 7 jours », `(1, 0, 4)` → « 1 période d'essai à décider », `(0, 0, 1)` → « 1 échéance dans les 7 jours », `(0, 0, 0)` → « Tout est à jour » ; première semaine du 2026-12-23 : `2026-12-21`
-- [ ] **Step 2: Écrire les écrans**
-- [ ] **Step 3: Contrôle de Claude** : comparaison avec la maquette à 1366 × 768 et 375 px ; parcours complet au clavier ; « Annuler » ; 20 000 échéances affichées en moins d'une seconde (groupe « Plus tard » replié au-delà de 50)
-- [ ] **Step 4: Commit** : `feat: tableau de bord`
+- [x] **Step 1: Tester `textes.ts`** : `-14` → « 14 jours de retard », `-1` → « 1 jour de retard », `0` → « aujourd'hui », `1` → « demain », `5` → « dans 5 jours » ; `(3, 2, 1)` → « 3 périodes d'essai à décider, 2 échéances en retard », `(0, 2, 3)` → « 2 échéances en retard, 3 dans les 7 jours », `(1, 0, 4)` → « 1 période d'essai à décider », `(0, 0, 1)` → « 1 échéance dans les 7 jours », `(0, 0, 0)` → « Tout est à jour » ; première semaine du 2026-12-23 : `2026-12-21`
+- [x] **Step 2: Écrire les écrans**
+- [x] **Step 3: Contrôle de Claude** : comparaison avec la maquette à 1366 × 768 et 375 px ; parcours complet au clavier ; « Annuler » ; 20 000 échéances affichées en moins d'une seconde (groupe « Plus tard » replié au-delà de 50)
+- [x] **Step 4: Commit** : `feat: tableau de bord`
 
 ### Task 8: Personnes, entreprise, premier lancement et copies
 
@@ -394,14 +394,14 @@ export const magasin: {
 - **Sans écriture directe de fichier** (Firefox, Safari) : téléchargement manuel et rappel après 7 jours.
 - **Erreur** : `illisible` propose d'ouvrir une copie ou d'enregistrer le contenu brut ; `plus-recent` demande de recharger l'application. Rien n'est effacé.
 
-- [ ] **Step 1: Écrire les écrans**
-- [ ] **Step 2: Vérifier** : `npm test`, `npm run types`, `npm run build` passent
-- [ ] **Step 3: Contrôle de Claude** : premier lancement, ajout de 5 personnes, fermeture et réouverture, effacement de la mémoire puis restauration, mauvais mot de passe, mémoire illisible
-- [ ] **Step 4: Commit** : `feat: personnes et copies`
+- [x] **Step 1: Écrire les écrans**
+- [x] **Step 2: Vérifier** : `npm test`, `npm run types`, `npm run build` passent
+- [x] **Step 3: Contrôle de Claude** : premier lancement, ajout de 5 personnes, fermeture et réouverture, effacement de la mémoire puis restauration, mauvais mot de passe, mémoire illisible
+- [x] **Step 4: Commit** : `feat: personnes et copies`
 
 ---
 
 ## Contrôle final
 
-- [ ] **Claude** : tests, types, construction ; relecture du diff complet ; recherche de requêtes externes et de données personnelles ; passage de la recette (§ 8) pour les cas du lot
+- [x] **Claude** : tests, types, construction ; relecture du diff complet ; recherche de requêtes externes et de données personnelles ; passage de la recette (§ 8) pour les cas du lot
 - [ ] **Vous, dans Edge (10 minutes)** : installer l'application, choisir un fichier dans Documents, redémarrer le PC, vérifier que tout est là. Les fenêtres de choix de fichier et l'installation ne peuvent pas être contrôlées par Claude. Vérifier aussi si Edge redemande l'autorisation d'écrire à chaque ouverture : l'écran le prévoit, mais cela pèse sur le confort
