@@ -5,6 +5,7 @@ import { calculerEssai, type DureeEssai } from './essai';
 export type Fiche = Record<string, string | undefined>;
 export interface Decalage { valeur: number; unite: 'jours' | 'ouvrables' | 'mois' | 'annees' }
 export type Calcul =
+  | { type: 'apres-autre'; regleId: string; decalage: Decalage }
   | { type: 'decalage'; depart: string; decalage: Decalage; sens: 'avant' | 'apres' }
   | { type: 'essai-cdi' }                                   // dateEntree, categorie
   | { type: 'essai-cdd' }                                   // dateEntree, dateFinContrat
@@ -17,7 +18,7 @@ export interface Regle {
   libelle: string;
   prioritaire?: boolean;
   calcul: Calcul;
-  conditions: { champ: string; valeurs: string[] }[];       // toutes doivent être vraies
+  conditions: { champ: string; valeurs: string[]; sauf?: boolean }[]; // toutes doivent être vraies
   repetition: Repetition;
 }
 
@@ -39,12 +40,14 @@ function lireDuree(texte?: string): DureeEssai | undefined {
 }
 
 export function calculerEcheance(regle: Regle, fiche: Fiche, cal: Calendrier): DateIso | null {
-  for (const { champ, valeurs } of regle.conditions) {
+  for (const { champ, valeurs, sauf } of regle.conditions) {
     const valeur = fiche[champ];
-    if (valeur === undefined || !valeurs.includes(valeur)) return null;
+    const correspond = valeur !== undefined && valeurs.includes(valeur);
+    if (sauf ? correspond : !correspond) return null;
   }
 
   const { calcul } = regle;
+  if (calcul.type === 'apres-autre') return null;
   const depart = fiche['depart' in calcul ? calcul.depart : 'dateEntree'];
   const debut = depart ? verifierDate(depart) : null;
   const finContrat = calcul.type === 'essai-cdd' && fiche.dateFinContrat ? verifierDate(fiche.dateFinContrat) : undefined;

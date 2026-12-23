@@ -36,3 +36,16 @@ test('essai selon la convention et le contrat', () => {
   expect(calculerEcheance(essai, { ...cadre, essaiContrat: '0 jours' }, cal)).toBeNull();
   expect(() => calculerEcheance(essai, { ...cadre, essaiConvention: 'trois' }, cal)).toThrow();
 });
+
+test('sauf exclut les valeurs indiquées et accepte une rubrique absente', () => {
+  const visite = regle(apres(3, 'mois'), [{ champ: 'renforce', valeurs: ['oui'], sauf: true }]);
+  const fiche = { dateEntree: '2026-10-06' };
+  expect(calculerEcheance(visite, { ...fiche, renforce: 'oui' }, cal)).toBeNull();
+  expect(calculerEcheance(visite, { ...fiche, renforce: 'non' }, cal)).toBe('2027-01-06');
+  expect(calculerEcheance(visite, fiche, cal)).toBe('2027-01-06');
+});
+
+test('une règle liée attend la réalisation de l’autre échéance', () => {
+  const liee = regle({ type: 'apres-autre', regleId: 'visite', decalage: { valeur: 2, unite: 'mois' } });
+  expect(calculerEcheance(liee, { dateEntree: '2026-10-06' }, cal)).toBeNull();
+});

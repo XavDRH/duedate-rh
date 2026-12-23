@@ -1,6 +1,6 @@
-import { ecartJours, verifierDate, type DateIso } from './dates';
+import { ajouterJours, ecartJours, verifierDate, type DateIso } from './dates';
 import type { Calendrier } from './feries';
-import { appliquerDecalage, type Repetition } from './regles';
+import { appliquerDecalage, calculerEcheance, type Fiche, type Regle, type Repetition } from './regles';
 
 export interface Echeance {
   date: DateIso;
@@ -21,6 +21,20 @@ export function prochaineOccurrence(
     const date = appliquerDecalage(origine, { valeur: k * valeur, unite }, 'apres', cal);
     if (date > prevue) return date;
   }
+}
+
+export function premiereOccurrence(
+  regle: Regle, fiche: Fiche, cal: Calendrier, aujourdhui: DateIso, derniere?: DateIso,
+): DateIso | null {
+  const origine = calculerEcheance(regle, fiche, cal);
+  if (!origine) return null;
+  const { repetition } = regle;
+  if (repetition.type === 'apres-realisation' && derniere !== undefined)
+    return prochaineOccurrence(repetition, origine, derniere, cal);
+  if (origine >= aujourdhui) return origine;
+  if (repetition.type !== 'fixe') return null;
+  // La recherche est strictement postérieure à la date fournie.
+  return prochaineOccurrence(repetition, ajouterJours(aujourdhui, -1), origine, cal, origine);
 }
 
 export function recalculer(e: Echeance, nouvelleDate: DateIso): Echeance {
