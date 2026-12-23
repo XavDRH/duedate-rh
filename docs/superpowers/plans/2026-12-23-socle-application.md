@@ -250,6 +250,8 @@ export const magasin: {
 - `appliquer` enregistre d'abord en mémoire, puis lance la copie (regroupée sur 1 seconde). Si l'enregistrement échoue, l'écran revient à l'état précédent et le dit.
 - Verrou `navigator.locks` exclusif : sans lui, mode `lecture`. À sa libération, la fenêtre relit la mémoire puis passe en `ecriture`.
 - Installation : `vite-plugin-pwa`, `registerType: 'prompt'`, `base: './'`, langue `fr`, nom « DueDate RH ». Icône 192, 512 et masquable : bloc-date vert, chiffre blanc, bandeau jaune.
+- Bouton « Installer DueDate RH » dans la barre, affiché seulement si le navigateur le permet (`beforeinstallprompt`) et masqué une fois installée ; sans lui, tout fonctionne dans l'onglet.
+- Nouvelle version : bandeau « Une nouvelle version est prête » avec « Mettre à jour » ; jamais de rechargement automatique, et bouton inactif tant qu'un formulaire est ouvert.
 - Politique de sécurité dans le HTML construit : `default-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'`.
 - Pastille sur l'icône (`navigator.setAppBadge`) : nombre de retards.
 
