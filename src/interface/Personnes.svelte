@@ -5,10 +5,12 @@
   import { ecartJours } from '../moteur/dates';
   import { couleur, court, delaiEnMots } from './textes';
   import FichePersonne from './FichePersonne.svelte';
+  import Rubriques from './Rubriques.svelte';
 
   let { ouvert = $bindable(false) }: { ouvert: boolean } = $props();
   let selection = $state.raw<Personne | undefined>();
   let recherche = $state('');
+  let rubriques = $state(false);
   let archives = $state(false);
   const d = $derived(magasin.donnees!);
   const normaliser = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
@@ -26,6 +28,7 @@
   });
 
   function ouvrir(p?: Personne) {
+    rubriques = false;
     selection = p;
     ouvert = true;
   }
@@ -37,6 +40,9 @@
 </div>
 <div class="outils">
   <input type="search" placeholder="Chercher un nom ou un service" aria-label="Chercher un nom ou un service" bind:value={recherche} />
+  {#if d.reglages.mode === 'complet'}
+    <button class="lien" disabled={magasin.mode !== 'ecriture'} onclick={() => { rubriques = true; ouvert = true; }}>Gérer les rubriques</button>
+  {/if}
   {#if nombre < d.personnes.length}
     <button class="lien" aria-pressed={archives} onclick={() => archives = !archives}>
       {archives ? 'Masquer' : 'Voir'} les personnes archivées ({d.personnes.length - nombre})
@@ -67,6 +73,8 @@
     </tbody>
   </table>
 </div>
-{#if ouvert}
+{#if ouvert && rubriques}
+  <Rubriques fermer={() => ouvert = rubriques = false} />
+{:else if ouvert}
   <FichePersonne personne={selection} fermer={() => ouvert = false} />
 {/if}

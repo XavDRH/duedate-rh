@@ -156,3 +156,10 @@ test('les actions cochées restent quand la règle change', () => {
   expect(d.echeances.find(e => e.id === id)?.actions.map(a => a.faite)).toEqual([true, false]);
   expect(d.journal.at(-1)?.texte).toBe('Action faite : Prendre rendez-vous.');
 });
+test('corriger une année d’entrée ne crée pas un retard de plusieurs années', () => {
+  const d = avec({ dateEntree: '2026-01-12' }), id = d.personnes[0]!.id;
+  expect(dates(modifierPersonne(d, id, { ...base, dateEntree: '2019-01-12' }, c), 'visite')).toEqual([]);
+  const suivie = ajouterPersonne(donneesVides('jeu'), { ...base, dateEntree: '2026-08-10' }, { ...c, aujourdhui: '2026-08-10' });
+  expect(dates(modifierPersonne(suivie, suivie.personnes[0]!.id, { ...base, dateEntree: '2026-08-03' }, c), 'visite')).toEqual(['2026-11-03']); // vrai retard gardé
+  expect(dates(modifierPersonne(suivie, suivie.personnes[0]!.id, { ...base, dateEntree: '2019-08-10' }, c), 'visite')).toEqual([]);
+});

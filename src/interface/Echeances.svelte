@@ -4,7 +4,7 @@
   import { marquerFaite } from '../donnees/actions';
   import type { EcheanceSuivie } from '../donnees/modele';
   import { ajouterJours, ecartJours } from '../moteur/dates';
-  import { court, dateLongue, delaiEnMots, nom, phraseDuJour, traitee } from './textes';
+  import { aPreparer, court, dateLongue, delaiEnMots, nom, phraseDuJour, traitee } from './textes';
   import Frise from './Frise.svelte';
   import Ligne from './Ligne.svelte';
   import Volet from './Volet.svelte';
@@ -39,7 +39,7 @@
   const bilan = $derived.by(() => {
     const sept = ajouterJours(jour, 7), trente = ajouterJours(jour, 30);
     const essais: EcheanceSuivie[] = [];
-    const groupes = ['En retard', 'Dans les 7 jours', 'Dans les 30 jours', 'Plus tard']
+    const groupes = ['En retard', 'Dans les 7 jours', 'Dans les 30 jours', 'À préparer', 'Plus tard']
       .map(titre => ({ titre, lignes: [] as EcheanceSuivie[], nombre: 0 }));
     let anciennes = 0;
     for (const e of visibles) {
@@ -51,7 +51,7 @@
         essais.push(e);
         continue;
       }
-      const groupe = groupes[e.date < jour ? 0 : e.date <= sept ? 1 : e.date <= trente ? 2 : 3]!;
+      const groupe = groupes[e.date < jour ? 0 : e.date <= sept ? 1 : e.date <= trente ? 2 : !traitee(e) && aPreparer(d, e, jour) ? 3 : 4]!;
       groupe.lignes.push(e);
       if (!traitee(e)) groupe.nombre++;
     }
@@ -152,7 +152,7 @@
 
 {#each bilan.groupes as groupe, i}
   {#if groupe.lignes.length}
-    {const repliable = $derived(i === 3 && groupe.lignes.length > 50)}
+    {const repliable = $derived(i === 4 && groupe.lignes.length > 50)}
     <section class="groupe">
       <h2>
         {#if repliable}

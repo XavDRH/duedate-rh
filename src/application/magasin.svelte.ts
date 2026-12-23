@@ -30,7 +30,7 @@ let derniereCopie = $state('');
 let debutSuivi = $state('');
 
 function lireRappel() {
-  if (!donnees) return;
+  if (!donnees || donnees.demonstration) return;
   const cle = 'duedate-rh.' + donnees.jeu;
   try {
     derniereCopie = localStorage.getItem(cle + '.copie') ?? '';
@@ -55,9 +55,9 @@ let delai: number | undefined;
 let minuit: number;
 
 function pastille() {
-  if (mode !== 'ecriture' || !donnees || !navigator.setAppBadge) return;
+  if (mode !== 'ecriture' || !navigator.setAppBadge) return;
   const semaine = ajouterJours(aujourdhui, 7);
-  const nombre = aTraiter(donnees).filter(e => e.date < aujourdhui || (e.decisionAvant && e.decisionAvant <= semaine)).length;
+  const nombre = !donnees || donnees.demonstration ? 0 : aTraiter(donnees).filter(e => e.date < aujourdhui || (e.decisionAvant && e.decisionAvant <= semaine)).length;
   const miseAJour = nombre ? navigator.setAppBadge(nombre) : navigator.clearAppBadge();
   miseAJour.catch(() => {});
 }
@@ -205,6 +205,20 @@ function relierCopie(nouveau: LienCopie | null) {
   });
 }
 
+function garderSecurite() {
+  return enfiler(async () => { if (donnees) await memoire.garderSecurite(donnees); });
+}
+
+function effacerDemonstration() {
+  return enfiler(async () => {
+    if (!donnees?.demonstration) return;
+    await memoire.effacer();
+    donnees = precedent = null;
+    message = '';
+    pastille();
+  });
+}
+
 async function retablirCopie() {
   if (mode !== 'ecriture' || !lien) return;
   const actuel = lien;
@@ -272,7 +286,7 @@ export const magasin = {
   get derniereCopie() { return derniereCopie; },
   get rappel() {
     const date = derniereCopie || debutSuivi;
-    return mode === 'ecriture' && !lien && !!date && ajouterJours(date, 7) <= aujourdhui;
+    return mode === 'ecriture' && !lien && !donnees?.demonstration && !!date && ajouterJours(date, 7) <= aujourdhui;
   },
   lireBrut, noterCopie, copierMaintenant: () => enfiler(copier),
   get donnees() { return donnees; },
@@ -283,6 +297,7 @@ export const magasin = {
   get aujourdhui() { return aujourdhui; },
   get message() { return message; },
   get peutAnnuler() { return !!precedent; },
+  garderSecurite, effacerDemonstration,
   appliquer, annuler, demarrer, relierCopie, remplacer, retablirCopie,
   attendre: () => file,
 };

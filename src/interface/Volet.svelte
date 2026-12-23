@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
   import { magasin } from '../application/magasin.svelte';
-  import { ajusterDate, classerSansObjet, decider, marquerFaite, renouvelerEssai, reporter, retablirDate } from '../donnees/actions';
+  import { ajusterDate, classerSansObjet, cocherAction, decider, marquerFaite, renouvelerEssai, reporter, retablirDate } from '../donnees/actions';
   import type { EcheanceSuivie, Personne } from '../donnees/modele';
   import { ecartJours } from '../moteur/dates';
   import { couleur, court, delaiEnMots, explication, jourJournal, nom, traitee } from './textes';
@@ -142,6 +142,16 @@
           {/each}
         </div>
       {/if}
+    {/if}
+
+    {#if e.actions.length}
+      <h3 id="a-faire">À faire</h3>
+      <div class="cases" role="group" aria-labelledby="a-faire">
+        {#each e.actions as a, i}
+          <label><input type="checkbox" checked={a.faite} disabled={bloqué || traitee(e)}
+            onchange={ev => { const faite = ev.currentTarget.checked, id = e.id; magasin.appliquer((s, c) => cocherAction(s, id, i, faite, c)); }} />{a.texte}</label>
+        {/each}
+      </div>
     {/if}
 
     <h3>Pourquoi cette date ?</h3>

@@ -8,6 +8,7 @@ export interface LienCopie {
 export interface Memoire {
   lire(): Promise<Donnees | null>;
   ecrire(d: Donnees): Promise<void>;
+  effacer(): Promise<void>;
   lireLien(): Promise<LienCopie | null>;
   ecrireLien(l: LienCopie | null): Promise<void>;
   securite(): Promise<Donnees[]>;
@@ -48,6 +49,7 @@ export async function ouvrirMemoire(nom = 'duedate-rh'): Promise<Memoire> {
     },
     // ponytail: tout le suivi est réécrit à chaque modification ; passer à une table par type si l'enregistrement dépasse 100 ms.
     ecrire: d => ecrire(table => table.put(d, 'suivi')),
+    effacer: () => ecrire(table => table.delete('suivi')),
     async lireLien() {
       const lien = (await lire('lien'))[0] as LienCopie | undefined;
       return lien ? { ...lien, empreinte: lien.empreinte ?? null } : null;

@@ -1,4 +1,4 @@
-import { ajouterJours, type DateIso } from '../moteur/dates';
+import { ajouterAnnees, ajouterJours, type DateIso } from '../moteur/dates';
 import { calculerEssai, dateLimiteDecision, finEnMois, type DureeEssai, type ResultatEssai } from '../moteur/essai';
 import type { Calendrier } from '../moteur/feries';
 import { appliquerDecalage, calculerEcheance, conditionsRemplies, type Fiche } from '../moteur/regles';
@@ -107,7 +107,11 @@ export function actualiser(d: Donnees, personnes: Personne[], c: Contexte, ancie
         // L'occurrence suivie reste la même, sauf si l'origine a changé.
         date = brute >= e.dateCalculee ? brute
           : prochaineOccurrence(r.repetition, ajouterJours(plusTot(e.dateCalculee, c.aujourdhui), -1), brute, cal, brute);
-      } else date = brute;
+      } else {
+        date = brute;
+        // Une année d'entrée corrigée ne doit pas faire surgir un retard de plusieurs années.
+        if (date && ancienne && ancienne.dateEntree !== p.dateEntree && date < ajouterAnnees(c.aujourdhui, -1)) date = null;
+      }
 
       if (!date) {
         if (e && !e.ajusteeManuellement) retraits.add(e.id);

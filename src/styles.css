@@ -279,3 +279,22 @@ table small,.avertissement,.fiche small{display:block;color:var(--encre-2);font:
 .confirmer h2{font-size:1.35rem}
 .inter:disabled{opacity:.6;cursor:default}
 @media(max-width:760px){.regle{grid-template-columns:56px minmax(0,1fr)} .nb{grid-column:2} .connues label{grid-template-columns:1fr;gap:.25rem} .pied{bottom:-1.2rem}}
+.marque{display:flex;align-items:center;gap:.3rem}
+.marque img{height:30px;max-width:90px;object-fit:contain;background:#fff;border-radius:5px;padding:2px;margin-right:.3rem}
+.logo-apercu{height:44px;max-width:160px;object-fit:contain}
+.liens{gap:1.4rem}
+.reglages{margin-top:1.4rem}
+.reglages .carte{gap:1rem}
+.entreprise .puces label,.fiche .cases label,.entreprise label.case,.rubriques label.case{display:flex;font-weight:400}
+.puces input[type=radio],.entreprise .puces input,.fiche .cases input,.rubriques .case input{width:18px;height:18px;flex:none;padding:0}
+.cases input:disabled{opacity:.7}
+.dernieres h3{margin:.4rem 0 .4rem}
+.connues label{font-weight:600}
+.connues label small{font-weight:400}
+.rubriques{list-style:none;margin:1.1rem 0;padding:0;display:grid;gap:.9rem}
+.rubriques li{display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:.5rem;padding-bottom:.9rem;border-bottom:1px solid var(--trait)}
+.rubriques input:not([type]),.rubriques .choix-liste,.rubriques select{border:1px solid #6d7b8c;border-radius:8px;background:#fff;padding:.5rem .7rem;min-width:0;width:100%}
+.rubriques .actions,.rubriques .choix-liste{grid-column:1/-1}
+.rubriques .actions{align-items:center;gap:1rem}
+.lien:disabled{opacity:.5;cursor:default}
+@media(max-width:760px){.rubriques li{grid-template-columns:1fr} .onglet{font-size:.95rem}}

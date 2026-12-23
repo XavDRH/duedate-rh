@@ -1,9 +1,15 @@
 <script lang="ts">
   import { magasin } from '../application/magasin.svelte';
   import { donneesVides } from '../donnees/modele';
+  import { suiviDemonstration } from '../donnees/demonstration';
 
-  let { choisir, ouvrir, continuer }: { choisir: () => void; ouvrir: () => void; continuer: () => void } = $props();
+  let { choisir, ouvrir, continuer, essayer }: { choisir: () => void; ouvrir: () => void; continuer: () => void; essayer: () => void } = $props();
   const lecture = $derived(magasin.mode !== 'ecriture');
+
+  async function demontrer() {
+    await magasin.demarrer(suiviDemonstration(magasin.aujourdhui));
+    if (magasin.donnees) essayer();
+  }
 
   async function commencer() {
     await magasin.demarrer(donneesVides(crypto.randomUUID()));
@@ -31,5 +37,5 @@
       <button class="bouton leger" disabled={lecture} onclick={ouvrir}>Ouvrir ma copie</button>
     </section>
   </div>
-  <div><button class="lien" disabled={lecture} onclick={commencer}>Commencer sans copie</button></div>
+  <div class="actions liens"><button class="lien" disabled={lecture} onclick={demontrer}>Voir une démonstration</button><button class="lien" disabled={lecture} onclick={commencer}>Commencer sans copie</button></div>
 </div>
