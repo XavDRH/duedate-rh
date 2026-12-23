@@ -1,0 +1,30 @@
+import { expect, test } from 'vitest';
+import { CALENDRIER_OUVRABLE as cal } from '../src/moteur/feries';
+import { calculerEcheance, type Calcul, type Regle } from '../src/moteur/regles';
+
+const regle = (calcul: Calcul, conditions: Regle['conditions'] = []): Regle =>
+  ({ id: 'r', libelle: 'Test', calcul, conditions, repetition: { type: 'aucune' } });
+const apres = (valeur: number, unite: 'jours' | 'ouvrables' | 'mois' | 'annees'): Calcul =>
+  ({ type: 'decalage', depart: 'dateEntree', decalage: { valeur, unite }, sens: 'apres' });
+
+test('décalage après et avant', () => {
+  expect(calculerEcheance(regle(apres(3, 'mois')), { dateEntree: '2026-09-01' }, cal)).toBe('2026-12-01');
+  expect(calculerEcheance(regle(apres(2, 'ouvrables')), { dateEntree: '2027-03-26' }, cal)).toBe('2027-03-30');
+  const titre: Calcul = { type: 'decalage', depart: 'finTitre', decalage: { valeur: 2, unite: 'mois' }, sens: 'avant' };
+  expect(calculerEcheance(regle(titre), { finTitre: '2027-06-30' }, cal)).toBe('2027-04-30');
+});
+test('calculs dédiés', () => {
+  expect(calculerEcheance(regle({ type: 'essai-cdi' }), { dateEntree: '2026-09-01', categorie: 'cadre' }, cal)).toBe('2026-12-31');
+  expect(calculerEcheance(regle({ type: 'essai-cdd' }), { dateEntree: '2027-01-04', dateFinContrat: '2027-03-14' }, cal)).toBe('2027-01-13');
+  expect(calculerEcheance(regle({ type: 'fin-annee-age', depart: 'dateNaissance', age: 45 }), { dateNaissance: '1982-05-10' }, cal)).toBe('2027-12-31');
+});
+test('conditions', () => {
+  const r = regle(apres(3, 'mois'), [{ champ: 'contrat', valeurs: ['CDI'] }]);
+  expect(calculerEcheance(r, { dateEntree: '2026-09-01', contrat: 'CDD' }, cal)).toBeNull();
+  expect(calculerEcheance(r, { dateEntree: '2026-09-01', contrat: 'CDI' }, cal)).toBe('2026-12-01');
+});
+test('information manquante : pas d’échéance', () => {
+  expect(calculerEcheance(regle(apres(3, 'mois')), {}, cal)).toBeNull();
+  expect(calculerEcheance(regle(apres(3, 'mois')), { dateEntree: '' }, cal)).toBeNull();
+  expect(calculerEcheance(regle({ type: 'essai-cdi' }), { dateEntree: '2026-09-01' }, cal)).toBeNull();
+});
