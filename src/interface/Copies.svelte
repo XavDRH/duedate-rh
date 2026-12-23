@@ -5,12 +5,26 @@
   import { examinerFichier } from '../donnees/copie';
   import type { LienCopie } from '../donnees/memoire';
 
+  const types = [{ description: 'Suivi DueDate RH', accept: { 'application/octet-stream': ['.duedate'] } }];
   type Acces = {
-    showSaveFilePicker?: (options: { suggestedName: string }) => Promise<FileSystemFileHandle>;
-    showOpenFilePicker?: () => Promise<FileSystemFileHandle[]>;
+    showSaveFilePicker?: (options: { suggestedName: string; types: typeof types }) => Promise<FileSystemFileHandle>;
+    showOpenFilePicker?: (options: { types: typeof types }) => Promise<FileSystemFileHandle[]>;
   };
   const acces = window as Window & Acces;
-  const nom = 'Suivi DueDate RH.duedate';
+  let nom = $state('');
+  let minute = '';
+  let numero = 0;
+
+  function nouveauNom() {
+    const date = new Date();
+    const locale = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+    const horodatage = locale.toISOString().slice(0, 16).replace('T', ' ').replace(':', 'h');
+    numero = horodatage === minute ? numero + 1 : 1;
+    minute = horodatage;
+    const base = 'Suivi DueDate RH ' + minute;
+    if (numero === 1 && magasin.fichier?.name === base + '.duedate') numero++;
+    return base + (numero > 1 ? ' (' + numero + ')' : '') + '.duedate';
+  }
   let { ouvert = $bindable(false), continuer }: { ouvert: boolean; continuer: (premier: boolean) => void } = $props();
   let dialogue: HTMLDialogElement;
   let entree: HTMLInputElement;
@@ -50,24 +64,30 @@
   }
 
   function signaler(e: unknown) {
-    if (e instanceof DOMException && e.name === 'AbortError') return;
+    if (e instanceof Error && e.name === 'AbortError') return;
     erreur = e instanceof MotDePasseIncorrect || e instanceof ErreurFormat ? e.message
       : 'Impossible d’accéder à la copie. Vérifiez le fichier et son emplacement.';
     if (!dialogue.open) afficherEtape('gestion');
   }
 
-  export async function choisir(manuel = false) {
+  export function choisir(manuel = false) {
     nettoyer();
+    if (!manuel && acces.showSaveFilePicker) {
+      afficherEtape('emplacement');
+      return;
+    }
+    nom = nouveauNom();
+    afficherEtape('creation');
+  }
+
+  async function choisirEmplacement() {
+    if (!acces.showSaveFilePicker || lecture) return;
+    erreur = '';
     try {
-      if (!manuel && acces.showSaveFilePicker) {
-        cible = await acces.showSaveFilePicker({ suggestedName: nom });
-        const nature = await examinerFichier(cible);
-        if (nature !== 'vide') {
-          afficherEtape(nature);
-          return;
-        }
-      }
-      afficherEtape('creation');
+      const choix = await acces.showSaveFilePicker({ suggestedName: nouveauNom(), types });
+      const nature = await examinerFichier(choix);
+      cible = choix;
+      afficherEtape(nature === 'vide' ? 'creation' : nature);
     } catch (e) { signaler(e); }
   }
 
@@ -80,7 +100,7 @@
     nettoyer();
     try {
       if (source) cible = source;
-      else if (acces.showOpenFilePicker) cible = (await acces.showOpenFilePicker())[0] ?? null;
+      else if (acces.showOpenFilePicker) cible = (await acces.showOpenFilePicker({ types }))[0] ?? null;
       else { entree.click(); return; }
       if (cible) selectionner(await cible.getFile());
     } catch (e) { signaler(e); }
@@ -158,7 +178,7 @@
   }
 </script>
 
-<input hidden bind:this={entree} type="file" onchange={() => { if (entree.files?.[0]) selectionner(entree.files[0]); }} />
+<input hidden bind:this={entree} type="file" accept=".duedate" onchange={() => { if (entree.files?.[0]) selectionner(entree.files[0]); }} />
 <dialog class="volet" bind:this={dialogue} aria-labelledby="titre-copie"
   oncancel={e => { if (attente) e.preventDefault(); }}
   onclose={() => { ouvert = false; nettoyer(); }}
@@ -199,6 +219,12 @@
       {#if magasin.derniereCopie}<p>Dernière copie manuelle le {magasin.derniereCopie.split('-').reverse().join('/')}.</p>{/if}
       <h3>Conservation sur ce poste</h3>
       <p>{magasin.persistant ? 'Le navigateur a accepté de conserver votre suivi.' : 'Le navigateur ne garantit pas la conservation de votre suivi. Gardez une copie à part.'}</p>
+    {:else if etape === 'emplacement'}
+      <p><strong>Créez un nouveau fichier.</strong> Si Windows propose de remplacer un fichier, répondez Non : son contenu serait effacé. Pour reprendre un suivi existant, choisissez Ouvrir ma copie.</p>
+      <div class="actions">
+        <button class="bouton" disabled={lecture} onclick={choisirEmplacement}>Choisir l'emplacement</button>
+        <button class="bouton leger" disabled={lecture} onclick={() => ouvrir()}>Ouvrir ma copie</button>
+      </div>
     {:else if etape === 'copie' || etape === 'autre'}
       {#if etape === 'copie'}
         <p>Ce fichier contient déjà un suivi DueDate RH</p>
@@ -211,7 +237,9 @@
       <form class="ajuster" onsubmit={valider} autocomplete="off">
         {#if apercu}
           <strong>{fichier?.name}</strong>
-          <div>Personnes : {apercu.personnes.length}<br />Échéances : {apercu.echeances.length}<br />Dernière version : {apercu.revision}</div>
+          {const date = $derived(new Date(fichier!.lastModified))}
+          <div>Personnes : {apercu.personnes.length}<br />Échéances : {apercu.echeances.length}<br />
+            Enregistrée le {date.toLocaleDateString('fr-FR')} à {date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</div>
           {#if magasin.donnees || magasin.erreur}<div>Le suivi actuel sera sauvegardé sur ce poste avant d’être remplacé.</div>{/if}
           {#if lien}<div>Ce fichier deviendra votre copie automatique.</div>{/if}
           <button class="bouton" disabled={attente || lecture}>Confirmer la restauration</button>

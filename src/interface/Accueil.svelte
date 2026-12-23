@@ -18,7 +18,7 @@
     <section class="carte">
       <h2>Première utilisation</h2>
       {#if 'showSaveFilePicker' in window}
-        <p>Choisissez où garder votre copie de sécurité, par exemple dans Documents. Elle se mettra à jour toute seule.</p>
+        <p>Créez un nouveau fichier pour votre copie de sécurité, par exemple dans Documents. Elle se mettra à jour toute seule.</p>
         <button class="bouton" disabled={lecture} onclick={choisir}>Choisir l'emplacement de la copie</button>
       {:else}
         <p>Votre navigateur permet de télécharger une copie. Un rappel vous invitera à la renouveler tous les 7 jours.</p>
