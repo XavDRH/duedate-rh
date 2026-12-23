@@ -1,8 +1,7 @@
 import { beforeEach, expect, test } from 'vitest';
-import { CALENDRIER_OUVRABLE as cal } from '../src/moteur/feries';
 import { dateLimiteDecision } from '../src/moteur/essai';
-import { donneesVides, lireDonnees, ErreurFormat, type Donnees } from '../src/donnees/modele';
-import { REGLES_DEPART } from '../src/donnees/regles-depart';
+import { donneesVides as suiviVide, lireDonnees, ErreurFormat, type Donnees } from '../src/donnees/modele';
+import { CATALOGUE } from '../src/donnees/catalogue';
 import {
   ajouterPersonne, modifierPersonne, archiverPersonne, supprimerPersonne, verifierPersonne,
   ajouterEcheance, marquerFaite, ajusterDate, retablirDate, reporter, classerSansObjet,
@@ -11,7 +10,10 @@ import {
 
 let numero = 0;
 const c = { aujourdhui: '2026-12-23', maintenant: '2026-12-23T12:00:00Z',
-  nouvelId: () => 'n' + ++numero, cal, regles: REGLES_DEPART };
+  nouvelId: () => 'n' + ++numero };
+// Ces scénarios du lot 2 portent sur ses quatre règles : les suivantes sont désactivées.
+const donneesVides = (jeu: string): Donnees => ({ ...suiviVide(jeu),
+  desactives: CATALOGUE.map(t => t.id).filter(id => !['essai-cdi', 'essai-cdd', 'visite', 'entretien'].includes(id)) });
 const cadre = { nom: 'Durand', prenom: 'Lina', contrat: 'CDI', categorie: 'cadre', dateEntree: '2026-12-01' } as const;
 const corrigee = { ...cadre, dateEntree: '2026-12-15' };
 const cdd = { ...cadre, contrat: 'CDD', dateEntree: '2026-12-23', dateFinContrat: '2027-06-22' } as const;
@@ -161,7 +163,7 @@ test('une erreur par champ fautif', () => {
 test('lecture JSON, versions et données illisibles', () => {
   const suivi = decider(d, 'n2', 'confirmee', c.aujourdhui, c);
   expect(lireDonnees(JSON.parse(JSON.stringify(suivi)))).toEqual(suivi);
-  expect(() => lireDonnees({ version: 2 })).toThrow(new ErreurFormat('plus-recent'));
+  expect(() => lireDonnees({ version: 3 })).toThrow(new ErreurFormat('plus-recent'));
   const personne = suivi.personnes[0]!;
   const essai = suivi.echeances[0]!;
   for (const brut of [null, {}, { ...suivi, revision: '1' }, { ...suivi, personnes: [personne, personne] },

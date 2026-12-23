@@ -1,17 +1,20 @@
 import { ajouterJours, type DateIso } from '../moteur/dates';
 import { calculerEssai, dateLimiteDecision, finEnMois, type DureeEssai, type ResultatEssai } from '../moteur/essai';
 import type { Calendrier } from '../moteur/feries';
-import { calculerEcheance, type Fiche, type Regle } from '../moteur/regles';
-import { prochaineOccurrence, recalculer } from '../moteur/suivi';
+import { appliquerDecalage, calculerEcheance, conditionsRemplies, type Fiche } from '../moteur/regles';
+import { premiereOccurrence, prochaineOccurrence, recalculer } from '../moteur/suivi';
 import {
-  dateValide, entrepriseValide, verifierPersonne,
-  type Donnees, type EcheanceSuivie, type Entreprise, type Personne, type SaisiePersonne,
+  dateValide, entrepriseValide, typesActifs, valeurValide, verifierPersonne,
+  type Donnees, type EcheanceSuivie, type Entreprise, type Personne, type SaisiePersonne, type TypeEcheance,
 } from './modele';
 
 export { verifierPersonne, type SaisiePersonne };
-export interface Contexte {
-  aujourdhui: DateIso; maintenant: string; nouvelId: () => string; cal: Calendrier; regles: Regle[];
-}
+export interface Contexte { aujourdhui: DateIso; maintenant: string; nouvelId: () => string }
+
+export const calendrier = (d: Donnees): Calendrier => ({
+  joursNonTravailles: d.reglages.joursNonTravailles, alsaceMoselle: d.reglages.alsaceMoselle,
+});
+export const traitee = (e: EcheanceSuivie) => e.statut === 'fait' || e.statut === 'sans-objet';
 
 function personne(d: Donnees, id: string | null) {
   const p = d.personnes.find(p => p.id === id);
@@ -31,11 +34,11 @@ export function essaiDe(d: Donnees, p: Personne): ResultatEssai | null {
   });
 }
 
-function fiche(d: Donnees, p: Personne): Fiche {
+export function fiche(d: Donnees, p: Personne): Fiche {
   const texte = (duree?: DureeEssai) => duree && duree.valeur + ' ' + duree.unite;
   const { nom, prenom, dateEntree, contrat, dateFinContrat, categorie, dateNaissance, service, responsable, matricule } = p;
   return {
-    nom, prenom, dateEntree, contrat, dateFinContrat, categorie, dateNaissance, service, responsable, matricule,
+    ...p.rubriques, nom, prenom, dateEntree, contrat, dateFinContrat, categorie, dateNaissance, service, responsable, matricule,
     essaiConvention: texte(convention(d, p)?.duree), essaiContrat: texte(p.essaiContrat), suspension: p.suspension?.toString(),
   };
 }
@@ -45,30 +48,32 @@ function limite(debut: DateIso, fin: DateIso) {
   return dateLimiteDecision(debut, fin);
 }
 
-function nouvelle(c: Contexte, personneId: string | null, libelle: string, date: DateIso, regle?: Regle): EcheanceSuivie {
+export function nouvelle(c: Contexte, personneId: string | null, libelle: string, date: DateIso, regle?: TypeEcheance): EcheanceSuivie {
   return {
     id: c.nouvelId(), personneId, libelle, date, origine: date, statut: 'a-faire', ajusteeManuellement: false,
     regleId: regle?.id ?? null, dateCalculee: regle ? date : null, decisionAvant: null,
+    actions: (regle?.actions ?? []).map(texte => ({ texte, faite: false })),
   };
 }
 
-// Une règle déjà réalisée peut avoir engendré une suite indépendante de l’entrée.
-function actualiser(d: Donnees, personnes: Personne[], c: Contexte, ancienne?: Personne, essaisSeuls = false): Donnees {
-  const regles = essaisSeuls ? c.regles.filter(r => r.prioritaire) : c.regles;
-  const parPersonne = new Map<string, EcheanceSuivie[]>();
-  for (const p of personnes) parPersonne.set(p.id, []);
-  for (const e of d.echeances) {
-    if (e.personneId) parPersonne.get(e.personneId)?.push(e);
-  }
+const plusTot = (a: DateIso, b: DateIso) => a < b ? a : b;
+
+// Remet les échéances « à faire » en accord avec les règles. Celles qui sont traitées, reportées
+// ou ajustées à la main ne bougent jamais.
+export function actualiser(d: Donnees, personnes: Personne[], c: Contexte, ancienne?: Personne, types = typesActifs(d)): Donnees {
+  const cal = calendrier(d);
+  const parPersonne = new Map<string, EcheanceSuivie[]>(personnes.map(p => [p.id, []]));
+  for (const e of d.echeances) if (e.personneId) parPersonne.get(e.personneId)?.push(e);
   const retraits = new Set<string>();
   const changements = new Map<string, EcheanceSuivie>();
   const ajouts: EcheanceSuivie[] = [];
   for (const p of personnes) {
     const saisie = fiche(d, p);
     const existantes = parPersonne.get(p.id)!;
-    for (const r of regles) {
-      if (existantes.some(e => e.regleId === r.id && (e.statut === 'fait' || e.statut === 'sans-objet'))) continue;
-      const e = existantes.find(e => e.regleId === r.id);
+    for (const r of types) {
+      const siennes = existantes.filter(e => e.regleId === r.id);
+      const e = siennes.find(e => !traitee(e));
+      const precedente = siennes.filter(traitee).at(-1);
       if (e && (e.statut === 'reporte' || e.essaiRenouvele)) {
         if (e.decisionAvant && ancienne) {
           const suite = { ...e };
@@ -83,45 +88,96 @@ function actualiser(d: Donnees, personnes: Personne[], c: Contexte, ancienne?: P
         }
         continue;
       }
-      const date = calculerEcheance(r, saisie, c.cal);
+
+      const brute = calculerEcheance(r, saisie, cal);
+      const derniere = p.dernieres[r.id];
+      let date: DateIso | null;
+      let origine: DateIso | null = null;
+      if (r.calcul.type === 'apres-autre') {
+        const { regleId, decalage } = r.calcul;
+        const source = existantes.filter(v => v.regleId === regleId && v.statut === 'fait').at(-1)?.realiseeLe ?? p.dernieres[regleId];
+        date = source && conditionsRemplies(r, saisie) ? appliquerDecalage(source, decalage, 'apres', cal) : null;
+        if (!e && date && (date < c.aujourdhui || siennes.some(v => v.origine === date))) continue;
+      } else if (precedente) {
+        date = brute && prochaineOccurrence(r.repetition, precedente.date, precedente.realiseeLe ?? precedente.date, cal, precedente.origine);
+        origine = precedente.origine;
+      } else if (!e || (r.repetition.type === 'apres-realisation' && (derniere || ancienne?.dernieres[r.id]))) {
+        date = premiereOccurrence(r, saisie, cal, c.aujourdhui, derniere);
+      } else if (brute && r.repetition.type === 'fixe' && e.dateCalculee) {
+        // L'occurrence suivie reste la même, sauf si l'origine a changé.
+        date = brute >= e.dateCalculee ? brute
+          : prochaineOccurrence(r.repetition, ajouterJours(plusTot(e.dateCalculee, c.aujourdhui), -1), brute, cal, brute);
+      } else date = brute;
+
       if (!date) {
         if (e && !e.ajusteeManuellement) retraits.add(e.id);
         continue;
       }
-      if (!e && date < c.aujourdhui) continue;
-      const suite = e ? { ...e, ...recalculer(e, date), dateCalculee: date, origine: date }
-        : nouvelle(c, p.id, r.libelle, date, r);
+      origine ??= r.repetition.type === 'fixe' && brute ? brute : date;
+      const suite = e ? { ...e, ...recalculer(e, date), libelle: r.libelle, dateCalculee: date, origine }
+        : { ...nouvelle(c, p.id, r.libelle, date, r), origine };
       if (r.prioritaire) suite.decisionAvant = limite(p.dateEntree, suite.date);
       if (e) changements.set(e.id, suite);
       else ajouts.push(suite);
     }
   }
-  const echeances = d.echeances.filter(e => !retraits.has(e.id)).map(e => changements.get(e.id) ?? e);
-  return { ...d, revision: d.revision + 1, echeances: echeances.concat(ajouts),
-    journal: d.journal.filter(l => !retraits.has(l.echeanceId)) };
+  return retirer({ ...d, revision: d.revision + 1,
+    echeances: d.echeances.map(e => changements.get(e.id) ?? e).concat(ajouts) }, retraits);
 }
 
-function valider(s: SaisiePersonne) {
+export function retirer(d: Donnees, ids: Set<string>): Donnees {
+  return ids.size ? { ...d, echeances: d.echeances.filter(e => !ids.has(e.id)), journal: d.journal.filter(l => !ids.has(l.echeanceId)) } : d;
+}
+
+export interface Effet { creees: number; recalculees: number; retirees: number }
+export function mesurerEffet(avant: Donnees, apres: Donnees): Effet {
+  const dates = new Map(avant.echeances.map(e => [e.id, e.date]));
+  let creees = 0, recalculees = 0;
+  for (const e of apres.echeances) {
+    const date = dates.get(e.id);
+    if (!date) creees++;
+    else if (date !== e.date) recalculees++;
+    dates.delete(e.id);
+  }
+  return { creees, recalculees, retirees: dates.size };
+}
+
+// À l'ouverture : applique les règles apparues ou modifiées dans une nouvelle version de l'application.
+export function rafraichir(d: Donnees, c: Contexte): Donnees {
+  const suite = actualiser(d, d.personnes, c);
+  const { creees, recalculees, retirees } = mesurerEffet(d, suite);
+  return creees + recalculees + retirees ? suite : d;
+}
+
+function valider(d: Donnees, s: SaisiePersonne, c: Contexte) {
   const erreur = Object.values(verifierPersonne(s))[0];
   if (erreur) throw new Error(erreur);
+  if (Object.values(s.dernieres ?? {}).some(date => date > c.aujourdhui))
+    throw new Error('Une dernière date connue ne peut pas être dans le futur.');
+  for (const [id, valeur] of Object.entries(s.rubriques ?? {})) {
+    const r = d.rubriques.find(r => r.id === id);
+    if (!r || !valeurValide(r, valeur)) throw new Error('Vérifiez la rubrique « ' + (r?.nom ?? id) + ' ».');
+  }
 }
 
 export function ajouterPersonne(d: Donnees, s: SaisiePersonne, c: Contexte): Donnees {
-  valider(s);
-  const p = { ...s, id: c.nouvelId(), archivee: false };
+  valider(d, s, c);
+  const p: Personne = { rubriques: {}, dernieres: {}, ...s, id: c.nouvelId(), archivee: false };
   return actualiser({ ...d, personnes: [...d.personnes, p] }, [p], c);
 }
 
 export function modifierPersonne(d: Donnees, id: string, s: SaisiePersonne, c: Contexte): Donnees {
-  valider(s);
+  valider(d, s, c);
   const ancienne = personne(d, id);
-  const p = { ...s, id, archivee: ancienne.archivee };
+  const { rubriques, dernieres, archivee } = ancienne;
+  const p: Personne = { rubriques, dernieres, ...s, id, archivee };
   return actualiser({ ...d, personnes: d.personnes.map(v => v.id === id ? p : v) }, [p], c, ancienne);
 }
 
 export function modifierEntreprise(d: Donnees, entreprise: Entreprise, c: Contexte): Donnees {
   if (!entrepriseValide(entreprise)) throw new Error('Vérifiez les durées d’essai et de renouvellement de la convention.');
-  return actualiser({ ...d, entreprise }, d.personnes.filter(p => p.contrat === 'CDI'), c, undefined, true);
+  return actualiser({ ...d, entreprise }, d.personnes.filter(p => p.contrat === 'CDI'), c, undefined,
+    typesActifs(d).filter(t => t.prioritaire));
 }
 
 export function archiverPersonne(d: Donnees, id: string, archivee: boolean, _c: Contexte): Donnees {
@@ -142,7 +198,7 @@ function echeance(d: Donnees, id: string) {
   return e;
 }
 
-function enregistrer(d: Donnees, e: EcheanceSuivie, texte: string, c: Contexte): Donnees {
+export function enregistrer(d: Donnees, e: EcheanceSuivie, texte: string, c: Contexte): Donnees {
   const avant = d.echeances.find(v => v.id === e.id);
   if (avant?.statut === 'fait' || avant?.statut === 'sans-objet') throw new Error('Cette échéance a déjà été traitée.');
   if (!dateValide(e.date)) throw new Error('Indiquez une date d’échéance valide.');
@@ -158,6 +214,14 @@ export function ajouterEcheance(d: Donnees, s: { personneId: string | null; libe
   const e = nouvelle(c, s.personneId, s.libelle, s.date);
   if (s.note !== undefined) e.note = s.note;
   return enregistrer(d, e, 'Échéance ajoutée.', c);
+}
+
+export function cocherAction(d: Donnees, id: string, index: number, faite: boolean, c: Contexte): Donnees {
+  const e = echeance(d, id);
+  const action = e.actions[index];
+  if (!action || action.faite === faite) return d;
+  return enregistrer(d, { ...e, actions: e.actions.map((a, i) => i === index ? { ...a, faite } : a) },
+    (faite ? 'Action faite : ' : 'Action à refaire : ') + action.texte + '.', c);
 }
 
 const dateFr = (date: DateIso) => date.split('-').reverse().join('/');
@@ -192,10 +256,15 @@ export function marquerFaite(d: Donnees, id: string, realiseeLe: DateIso, c: Con
 
 function terminer(d: Donnees, e: EcheanceSuivie, texte: string, c: Contexte): Donnees {
   const suite = enregistrer(d, e, texte, c);
-  const r = c.regles.find(r => r.id === e.regleId);
-  if (r) {
-    const date = prochaineOccurrence(r.repetition, e.date, e.realiseeLe ?? e.date, c.cal, e.origine);
-    if (date) suite.echeances.push({ ...nouvelle(c, e.personneId, e.libelle, date, r), origine: e.origine });
+  if (!e.regleId || !e.personneId) return suite;
+  const cal = calendrier(d), types = typesActifs(d);
+  const saisie = fiche(d, personne(d, e.personneId));
+  const r = types.find(r => r.id === e.regleId);
+  const date = r && prochaineOccurrence(r.repetition, e.date, e.realiseeLe ?? e.date, cal, e.origine);
+  if (date) suite.echeances.push({ ...nouvelle(c, e.personneId, r.libelle, date, r), origine: e.origine });
+  if (e.realiseeLe) for (const t of types) {
+    if (t.calcul.type === 'apres-autre' && t.calcul.regleId === e.regleId && conditionsRemplies(t, saisie))
+      suite.echeances.push(nouvelle(c, e.personneId, t.libelle, appliquerDecalage(e.realiseeLe, t.calcul.decalage, 'apres', cal), t));
   }
   return suite;
 }

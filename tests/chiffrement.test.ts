@@ -6,7 +6,7 @@ const motDePasse = 'Clé de démonstration';
 const sel = crypto.getRandomValues(new Uint8Array(16));
 const suivi = donneesVides('jeu-1');
 suivi.revision = 42;
-suivi.personnes.push({ id: 'p1', nom: 'Lévêque', prenom: 'Élodie', contrat: 'CDI', dateEntree: '2026-02-01', archivee: false });
+suivi.personnes.push({ id: 'p1', nom: 'Lévêque', prenom: 'Élodie', contrat: 'CDI', dateEntree: '2026-02-01', archivee: false, rubriques: {}, dernieres: {} });
 let cle: CryptoKey;
 let texte: string;
 
@@ -48,7 +48,7 @@ test('aller-retour de 20 000 échéances', async () => {
   const date = '2027-01-01';
   for (let i = 0; i < 20000; i++) {
     volume.echeances.push({ id: 'e' + i, personneId: 'p1', libelle: 'Échéance', date, origine: date,
-      regleId: null, dateCalculee: null, decisionAvant: null, statut: 'a-faire', ajusteeManuellement: false });
+      regleId: null, dateCalculee: null, decisionAvant: null, statut: 'a-faire', ajusteeManuellement: false, actions: [] });
   }
   const copie = await chiffrer(volume, cle, sel);
   expect(await dechiffrer(copie, motDePasse)).toEqual(volume);

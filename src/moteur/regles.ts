@@ -39,12 +39,15 @@ function lireDuree(texte?: string): DureeEssai | undefined {
   return { valeur: Number(duree[1]), unite: duree[2] === 'mois' ? 'mois' : 'jours' };
 }
 
-export function calculerEcheance(regle: Regle, fiche: Fiche, cal: Calendrier): DateIso | null {
-  for (const { champ, valeurs, sauf } of regle.conditions) {
+export function conditionsRemplies(regle: Regle, fiche: Fiche): boolean {
+  return regle.conditions.every(({ champ, valeurs, sauf }) => {
     const valeur = fiche[champ];
-    const correspond = valeur !== undefined && valeurs.includes(valeur);
-    if (sauf ? correspond : !correspond) return null;
-  }
+    return (valeur !== undefined && valeurs.includes(valeur)) !== !!sauf;
+  });
+}
+
+export function calculerEcheance(regle: Regle, fiche: Fiche, cal: Calendrier): DateIso | null {
+  if (!conditionsRemplies(regle, fiche)) return null;
 
   const { calcul } = regle;
   if (calcul.type === 'apres-autre') return null;

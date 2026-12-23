@@ -1,10 +1,8 @@
-import { aTraiter, type Contexte } from '../donnees/actions';
+import { aTraiter, mesurerEffet, rafraichir, type Contexte } from '../donnees/actions';
 import { ecrireCopie, type EtatCopie } from '../donnees/copie';
 import { ouvrirMemoire, type LienCopie, type Memoire } from '../donnees/memoire';
-import { ErreurFormat, lireDonnees, type Donnees } from '../donnees/modele';
-import { REGLES_DEPART } from '../donnees/regles-depart';
+import { ErreurFormat, lireDonnees, VERSION, type Donnees } from '../donnees/modele';
 import { ajouterJours } from '../moteur/dates';
-import { CALENDRIER_OUVRABLE } from '../moteur/feries';
 
 declare global {
   interface FileSystemFileHandle {
@@ -110,13 +108,25 @@ async function enregistrer(suite: Donnees, annonce = '', avant: Donnees | null =
   programmerCopie();
 }
 
+const contexte = (): Contexte => ({ aujourdhui, maintenant: new Date().toISOString(), nouvelId: () => crypto.randomUUID() });
+
+// Applique les règles apportées par une nouvelle version de l'application, en le disant.
+async function adopterRegles(forcer = false) {
+  if (!donnees) return;
+  const suite = rafraichir(donnees, contexte());
+  if (suite === donnees && !forcer) return;
+  const { creees, recalculees, retirees } = mesurerEffet(donnees, suite);
+  const bilan = [creees && creees + ' ajoutée' + (creees > 1 ? 's' : ''), recalculees && recalculees + ' recalculée' + (recalculees > 1 ? 's' : ''),
+    retirees && retirees + ' retirée' + (retirees > 1 ? 's' : '')].filter(Boolean).join(', ');
+  await enregistrer(suite, bilan && 'Les règles ont été mises à jour. Échéances : ' + bilan + '.');
+}
+
 function appliquer(action: (d: Donnees, c: Contexte) => Donnees, annonce: string | ((suite: Donnees) => string) = '') {
   return enfiler(async () => {
     if (!donnees) return;
     let suite: Donnees;
     try {
-      suite = action(donnees, { aujourdhui, maintenant: new Date().toISOString(),
-        nouvelId: () => crypto.randomUUID(), cal: CALENDRIER_OUVRABLE, regles: REGLES_DEPART });
+      suite = action(donnees, contexte());
     } catch (e) {
       message = e instanceof Error ? e.message : 'Cette modification est impossible.';
       return;
@@ -160,8 +170,9 @@ function lireBrut(): Promise<unknown> {
   });
 }
 
-function remplacer(d: Donnees, nouveau: LienCopie | null = null) {
-  return enfiler(async () => {
+async function remplacer(d: Donnees, nouveau: LienCopie | null = null): Promise<boolean> {
+  let reussi = false;
+  await enfiler(async () => {
     const suite = lireDonnees(d);
     if (erreur === 'illisible') await memoire.garderSecurite(await lireBrut());
     else if (donnees) await memoire.garderSecurite(donnees);
@@ -178,7 +189,10 @@ function remplacer(d: Donnees, nouveau: LienCopie | null = null) {
       lien = nouveau;
       await copier();
     }
+    reussi = true;
+    await adopterRegles();
   }, true);
+  return reussi;
 }
 
 function relierCopie(nouveau: LienCopie | null) {
@@ -229,6 +243,13 @@ async function ouvrir() {
       await charger();
       lireRappel();
       actualiserJour();
+      await enfiler(async () => {
+        if (!donnees) return;
+        const brut = await lireBrut() as { version?: number };
+        const ancien = brut.version !== VERSION;
+        if (ancien) await memoire.garderSecurite(brut);
+        await adopterRegles(ancien);
+      });
       navigator.storage?.persist?.().then(valeur => persistant = valeur).catch(() => {});
       await enfiler(copier);
       await new Promise<void>(liberer => window.addEventListener('pagehide', () => {

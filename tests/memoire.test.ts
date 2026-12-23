@@ -58,11 +58,11 @@ test('1 000 personnes et 20 000 échéances restent identiques', async () => {
   const suivi = donneesVides('volume');
   const date = '2027-01-01';
   for (let i = 0; i < 1000; i++) {
-    suivi.personnes.push({ id: 'p' + i, nom: 'Durand', prenom: 'Lina', contrat: 'CDI', dateEntree: date, archivee: false });
+    suivi.personnes.push({ id: 'p' + i, nom: 'Durand', prenom: 'Lina', contrat: 'CDI', dateEntree: date, archivee: false, rubriques: {}, dernieres: {} });
   }
   for (let i = 0; i < 20000; i++) {
     suivi.echeances.push({ id: 'e' + i, personneId: 'p' + (i % 1000), libelle: 'Bilan', date, origine: date,
-      regleId: null, dateCalculee: null, decisionAvant: null, statut: 'a-faire', ajusteeManuellement: false });
+      regleId: null, dateCalculee: null, decisionAvant: null, statut: 'a-faire', ajusteeManuellement: false, actions: [] });
   }
   const memoire = await ouvrirMemoire('volume');
   await memoire.ecrire(suivi);

@@ -164,8 +164,7 @@
       else if (apercu) {
         if (lien && await lien.fichier.queryPermission({ mode: 'readwrite' }) !== 'granted')
           await lien.fichier.requestPermission({ mode: 'readwrite' });
-        await magasin.remplacer(apercu, lien);
-        if (magasin.donnees !== apercu) { erreur = magasin.message; return; }
+        if (!await magasin.remplacer(apercu, lien)) { erreur = magasin.message; return; }
         dialogue.close();
         continuer(false);
       }
