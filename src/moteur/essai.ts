@@ -30,3 +30,19 @@ export function finEssaiCdd(debut: DateIso, finContrat: DateIso): DateIso | null
   const plafond = finEnMois(debut, 1);
   return fin < plafond ? fin : plafond;
 }
+
+export function dateLimiteDecision(debut: DateIso, finEssai: DateIso): DateIso {
+  const jours = ecartJours(debut, finEssai) + 1;
+  if (jours <= 0) throw new Error('La fin de l’essai précède son début');
+  if (jours < 7) return finEssai;
+
+  const unMois = ajouterMois(debut, 1);
+  const troisMois = ajouterMois(debut, 3);
+  for (let date = finEssai; date > debut; date = ajouterJours(date, -1)) {
+    const finPrevenance = date >= troisMois ? ajouterMois(date, 1)
+      : date >= unMois ? ajouterJours(date, 14)
+      : ajouterJours(date, ecartJours(debut, date) < 8 ? 1 : 2);
+    if (finPrevenance <= finEssai) return date;
+  }
+  return debut;
+}

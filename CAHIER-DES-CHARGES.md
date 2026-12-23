@@ -92,6 +92,7 @@ Fermée, l'application ne peut pas notifier : c'est le calendrier de l'utilisate
 | Réf. | Exigence | Prio |
 |---|---|---|
 | REG-1 | Mode **simple** (tableau de bord et personnes) ou **complet** (règles, rubriques, historique) | P1 |
+| REG-4 | **Convention collective** indiquée une fois pour l'entreprise ; durées d'essai et de renouvellement par statut. La plus courte entre loi, convention et contrat s'applique, et l'écran dit laquelle. Durées recopiées par l'utilisateur en V1 ; conventions préremplies seulement après relecture juridique | P1 |
 | REG-2 | Nom de l'organisation, logo, jours fériés (option Alsace-Moselle), jours non travaillés | P1 |
 | REG-3 | Export et import de la configuration, sans aucune donnée personnelle | P1 |
 

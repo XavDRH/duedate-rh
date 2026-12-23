@@ -112,6 +112,57 @@ test('date limite de décision', () => {
 - [ ] **Step 2: Vérifier l'échec**, **Step 3: écrire**, **Step 4: tests et types passent**
 - [ ] **Step 5: Commit** : `feat: date limite de décision en période d'essai`
 
+### Task 1 ter: Essai selon la loi, la convention et le contrat
+
+**Files:** Modify `src/moteur/essai.ts`, `src/moteur/regles.ts` ; Test `tests/essai.test.ts`, `tests/regles.test.ts` (ajouts seulement)
+
+**Règle (art. L1221-19, L1221-21, L1221-22, L1242-10) :** la durée légale est un maximum. La convention et le contrat peuvent seulement la raccourcir. **La plus courte s'applique.** Une période de suspension du contrat prolonge l'essai d'autant (jurisprudence, à confirmer par le juriste).
+
+**Interfaces — Produces:**
+
+```ts
+// essai.ts
+export interface DureeEssai { valeur: number; unite: 'jours' | 'mois' }
+export interface SaisieEssai {
+  debut: DateIso; contrat: 'CDI' | 'CDD'; categorie?: Categorie; finContrat?: DateIso;
+  convention?: DureeEssai; // selon la catégorie, fournie par l'appelant
+  auContrat?: DureeEssai;  // valeur 0 = aucun essai prévu
+  suspension?: number;     // jours calendaires, 0 par défaut
+}
+export interface ResultatEssai { fin: DateIso; base: 'loi' | 'convention' | 'contrat'; finLegale: DateIso }
+export function calculerEssai(s: SaisieEssai): ResultatEssai | null;
+```
+
+- `null` : aucun essai au contrat, catégorie absente en CDI, fin de contrat absente en CDD, ou CDD de moins d'une semaine.
+- À durée égale, `base` vaut `loi`. Entre convention et contrat égaux, `convention`. `fin` et `finLegale` comprennent la suspension.
+- Durée en jours : dernier jour inclus. Durée négative ou non entière, suspension négative : erreur.
+- `calculerEcheance` (calculs `essai-cdi` et `essai-cdd`) passe par `calculerEssai`, avec les rubriques facultatives `essaiConvention` et `essaiContrat` (textes `"3 mois"`, `"45 jours"`, `"0 jours"`) et `suspension` (texte `"12"`). Un texte illisible lève une erreur. Sans elles, les résultats ne changent pas.
+
+- [ ] **Step 1: Ajouter les tests**
+
+```ts
+test('la durée la plus courte s’applique', () => {
+  const base = { debut: '2026-09-01', contrat: 'CDI', categorie: 'cadre' } as const;
+  expect(calculerEssai(base)).toEqual({ fin: '2026-12-31', base: 'loi', finLegale: '2026-12-31' });
+  expect(calculerEssai({ ...base, convention: { valeur: 3, unite: 'mois' } })).toEqual({ fin: '2026-11-30', base: 'convention', finLegale: '2026-12-31' });
+  expect(calculerEssai({ ...base, convention: { valeur: 6, unite: 'mois' } })?.base).toBe('loi'); // plus long : sans effet
+  expect(calculerEssai({ ...base, convention: { valeur: 3, unite: 'mois' }, auContrat: { valeur: 45, unite: 'jours' } })).toMatchObject({ fin: '2026-10-15', base: 'contrat' });
+  expect(calculerEssai({ ...base, auContrat: { valeur: 0, unite: 'jours' } })).toBeNull();
+  expect(calculerEssai({ ...base, suspension: 10 })?.fin).toBe('2027-01-10');
+  expect(() => calculerEssai({ ...base, suspension: -1 })).toThrow();
+});
+test('CDD raccourci par le contrat', () => {
+  const cdd = { debut: '2027-01-04', contrat: 'CDD', finContrat: '2027-07-03' } as const;
+  expect(calculerEssai(cdd)?.fin).toBe('2027-01-17');
+  expect(calculerEssai({ ...cdd, auContrat: { valeur: 7, unite: 'jours' } })).toMatchObject({ fin: '2027-01-10', base: 'contrat' });
+});
+```
+
+Dans `regles.test.ts` : cadre entré le 2026-09-01 avec `essaiConvention: '3 mois'` → `2026-11-30` ; `essaiContrat: '0 jours'` → `null` ; `essaiConvention: 'trois'` → erreur.
+
+- [ ] **Step 2: Vérifier l'échec**, **Step 3: écrire**, **Step 4: tests et types passent**
+- [ ] **Step 5: Commit** : `feat: essai selon loi, convention et contrat`
+
 ### Task 2: Modèle et actions
 
 **Files:** Create `src/donnees/modele.ts`, `src/donnees/actions.ts`, `src/donnees/regles-depart.ts` ; Test `tests/actions.test.ts`
@@ -125,6 +176,7 @@ export interface Personne {
   id: string; nom: string; prenom: string; dateEntree: DateIso; contrat: 'CDI' | 'CDD' | 'Autre';
   matricule?: string; dateFinContrat?: DateIso; categorie?: Categorie; service?: string;
   responsable?: string; dateNaissance?: DateIso; archivee: boolean;
+  essaiContrat?: DureeEssai; suspension?: number; // jours d'absence prolongeant l'essai, sans motif
 }
 export interface EcheanceSuivie extends Echeance {
   id: string; personneId: string | null; regleId: string | null; libelle: string;
@@ -132,10 +184,14 @@ export interface EcheanceSuivie extends Echeance {
   decisionAvant: DateIso | null; // périodes d'essai seulement, recalculée dès que la date ou l'entrée change
   origine: DateIso; realiseeLe?: DateIso; motif?: string; note?: string;
 }
+export interface Entreprise {
+  idcc?: string; convention?: string; // numéro et nom
+  essais: Partial<Record<Categorie, { duree?: DureeEssai; renouvellement?: DureeEssai | 'non' }>>; // renouvellement = durée ajoutée
+}
 export interface Evenement { quand: string; echeanceId: string; texte: string } // quand : ISO avec heure
 export interface Donnees {
   version: number; jeu: string; revision: number; // jeu : identifiant du suivi, fixe
-  personnes: Personne[]; echeances: EcheanceSuivie[]; journal: Evenement[];
+  entreprise: Entreprise; personnes: Personne[]; echeances: EcheanceSuivie[]; journal: Evenement[];
 }
 export function donneesVides(jeu: string): Donnees;
 export function lireDonnees(brut: unknown): Donnees; // contrôle et fait évoluer ; lève ErreurFormat
@@ -158,6 +214,8 @@ export function classerSansObjet(d: Donnees, id: string, motif: string, c: Conte
 export function decider(d: Donnees, id: string, decision: 'confirmee' | 'rompue', le: DateIso, c: Contexte): Donnees; // = faite, décision au journal
 export function renouvelerEssai(d: Donnees, id: string, nouvelleFin: DateIso, c: Contexte): Donnees; // CDI, une seule fois
 export function essaisADecider(d: Donnees, aujourdhui: DateIso): EcheanceSuivie[]; // decisionAvant dans 30 jours ou dépassée, triés par decisionAvant
+export function modifierEntreprise(d: Donnees, e: Entreprise, c: Contexte): Donnees; // recalcule les essais à faire non ajustés
+export function essaiDe(d: Donnees, p: Personne): ResultatEssai | null; // pour expliquer la date à l'écran
 export function aTraiter(d: Donnees): EcheanceSuivie[]; // triées ; exclut fait, sans objet et personnes archivées
 ```
 
@@ -165,7 +223,7 @@ export function aTraiter(d: Donnees): EcheanceSuivie[]; // triées ; exclut fait
 
 - Règles de départ, avec leur source en commentaire : fin d'essai CDI ; fin d'essai CDD ; visite d'information, 3 mois après l'entrée ; entretien de parcours, 1 an après l'entrée puis tous les 4 ans après réalisation.
 - **Les périodes d'essai sont prioritaires** : les deux règles d'essai portent `prioritaire: true` et leurs échéances une `decisionAvant`.
-- `renouvelerEssai` refuse un CDD, un second renouvellement, une date non postérieure ou au-delà du plafond légal (4, 6 ou 8 mois selon la catégorie).
+- `renouvelerEssai` refuse aussi si la convention indique `'non'`, ou si la date dépasse la fin initiale plus la durée de renouvellement prévue. Il refuse un CDD, un second renouvellement, une date non postérieure ou au-delà du plafond légal (4, 6 ou 8 mois selon la catégorie).
 - À la création d'une personne, une date calculée **antérieure à aujourd'hui** ne crée pas d'échéance.
 - Une échéance reportée reste à traiter, à sa nouvelle date, et n'est plus recalculée.
 - **Ajuster** corrige une date mal calculée (convention collective) ; **reporter** déplace un rendez-vous et demande un motif. Une date ajustée n'est plus écrasée par le calcul. La rétablir la rend de nouveau automatique.
@@ -191,6 +249,7 @@ export function aTraiter(d: Donnees): EcheanceSuivie[]; // triées ; exclut fait
 | Essais de trois personnes, limites au 17/12, 27/12 et 15/02 | `essaisADecider` rend les deux premières, dans cet ordre |
 | Fin d'essai ajustée ou renouvelée | `decisionAvant` recalculée |
 | Renouvellement en CDD, deux fois, ou trop long | refusé avec un message clair |
+| Convention renseignée ensuite (cadre, 3 mois) | essais à faire recalculés ; essai déjà décidé ou ajusté inchangé |
 | Archivage puis suppression | absente de `aTraiter` ; plus aucune trace dans `echeances` ni `journal` |
 | Chaque action | objet reçu inchangé, `revision` + 1, une ligne au journal pour les changements d'échéance |
 | `verifierPersonne` | un message par champ fautif, aucun sur une fiche correcte |
@@ -309,6 +368,7 @@ export const magasin: {
 
 - **« Périodes d'essai à décider »**, avant la frise, seul bloc sombre de l'écran : « Décidez d'ici le … », ou « Délai dépassé ». Ces échéances ne sont pas répétées dans la liste en dessous. Les essais plus lointains restent dans la liste avec l'étiquette « Prioritaire ». Marque haute et sombre sur la frise. La phrase d'accueil commence par elles.
 - Volet d'un essai : « Embauche confirmée », « Essai renouvelé » (CDI seulement, avec rappel des conditions : accord de branche, clause au contrat, accord écrit du salarié), « Essai rompu ». Délai dépassé : inviter à vérifier les conséquences, sans affirmer que la rupture est impossible.
+- « Pourquoi cette date ? » d'un essai nomme la règle retenue : « Votre convention prévoit 3 mois pour un cadre, moins que les 4 mois de la loi. » Sans convention renseignée : « Durée maximale prévue par la loi. Votre convention peut être plus courte : indiquez-la dans Mon entreprise. »
 - Phrase d'accueil, frise, groupes « En retard », « Dans les 7 jours », « Dans les 30 jours », « Plus tard », volet et tampon comme dans la maquette. Filtres par type, service et responsable.
 - Volet : « Marquer comme fait » (date modifiable, aujourd'hui par défaut), « Reporter » (date et motif), « Sans objet » (motif), historique. Section « Pourquoi cette date ? » : la phrase se termine par le lien **« modifier la date »**, qui ouvre un calendrier sur place (« Enregistrer la date », « Annuler »). Date ajustée : « Date choisie par vous. Le calcul donnait le … », avec « Modifier la date » et « revenir à la date calculée ».
 - Les échéances faites pendant la session restent visibles avec leur tampon ; au-delà, un lien « Voir les échéances traitées ».
@@ -319,12 +379,14 @@ export const magasin: {
 - [ ] **Step 3: Contrôle de Claude** : comparaison avec la maquette à 1366 × 768 et 375 px ; parcours complet au clavier ; « Annuler » ; 20 000 échéances affichées en moins d'une seconde (groupe « Plus tard » replié au-delà de 50)
 - [ ] **Step 4: Commit** : `feat: tableau de bord`
 
-### Task 8: Personnes, premier lancement et copies
+### Task 8: Personnes, entreprise, premier lancement et copies
 
-**Files:** Create `src/interface/Personnes.svelte`, `FichePersonne.svelte`, `Accueil.svelte`, `Copies.svelte`, `Erreur.svelte`
+**Files:** Create `src/interface/Entreprise.svelte`, `src/donnees/conventions.ts`, `src/interface/Personnes.svelte`, `FichePersonne.svelte`, `Accueil.svelte`, `Copies.svelte`, `Erreur.svelte`
 
 - **Personnes** : tableau de la maquette, recherche sans accents, fiche dans le volet, champs facultatifs repliés, erreurs sous chaque champ. Archiver, ou supprimer après confirmation qui nomme la personne et le nombre d'échéances perdues.
 - **Premier lancement** : « Choisir l'emplacement de la copie », puis mot de passe saisi deux fois avec l'avertissement « Mot de passe perdu : copie illisible, personne ne pourra la rouvrir ». Ou « Ouvrir ma copie ». Un lien discret permet de continuer sans copie.
+- **Mon entreprise** (proposé au premier lancement, puis dans la barre, facultatif) : choix de la convention par nom ou numéro IDCC (« Le numéro figure en général sur le bulletin de paie »), lien vers Légifrance, puis tableau des durées d'essai et de renouvellement par catégorie, **à recopier depuis la convention**. Une durée plus longue que la loi est signalée comme sans effet. La liste des conventions est fournie avec l'application (données publiques), sans durées préremplies.
+- **Fiche personne** : « Période d'essai prévue au contrat » (durée habituelle, durée plus courte, aucune) et « Jours d'absence prolongeant l'essai ».
 - **Fichier déjà utilisé** : s'il contient un suivi, « Ce fichier contient déjà un suivi DueDate RH » avec « Ouvrir ce suivi » ou « Choisir un autre fichier ». Autre contenu : seulement « Choisir un autre fichier ».
 - **Restauration** : aperçu (personnes, échéances, version), copie de sécurité de l'existant, puis remplacement.
 - **Copies** (clic sur l'état) : rétablir, changer de fichier, enregistrer une copie maintenant, réponse du navigateur sur la conservation. `modifiee-ailleurs` : ouvrir la version du fichier, ou garder celle de ce PC dans un nouveau fichier.

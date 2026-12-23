@@ -15,6 +15,7 @@ export type Repetition =
 export interface Regle {
   id: string;
   libelle: string;
+  prioritaire?: boolean;
   calcul: Calcul;
   conditions: { champ: string; valeurs: string[] }[];       // toutes doivent être vraies
   repetition: Repetition;
