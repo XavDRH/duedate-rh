@@ -1,0 +1,299 @@
+# DueDate RH, lot 2 : socle de l'application — plan de construction
+
+> **Exécution :** Codex réalise une tâche à la fois (`task --write`), sans `git` ni `npm install`. Claude installe les paquets, relit le diff, relance les tests, ajoute des cas inédits, contrôle l'écran dans le navigateur, puis enregistre.
+
+**Goal:** Une application web installable où l'on saisit des personnes, suit leurs échéances et retrouve tout à la réouverture, avec une copie chiffrée tenue à jour dans un fichier.
+
+**Architecture:** Toutes les données tiennent dans un seul objet `Donnees`, modifié par des fonctions pures, enregistré en une écriture atomique dans IndexedDB, puis chiffré vers le fichier de copie. L'interface Svelte ne fait qu'afficher cet objet et appeler ces fonctions.
+
+**Tech Stack:** moteur du lot 1, Svelte 5, Vite 8, vite-plugin-pwa 2, svelte-check, fake-indexeddb (tests), polices `@fontsource-variable/bricolage-grotesque` et `@fontsource-variable/atkinson-hyperlegible-next` (licence OFL).
+
+**Spec:** `../../../CAHIER-DES-CHARGES.md` (§ 3, 4.1, 4.3, 4.5, 6, 7, 8), `../../../PRD.md` (§ 6, 7) et la maquette `../../maquettes/lot-2.html`, **référence visuelle**.
+
+## Périmètre
+
+| Inclus | Reporté |
+|---|---|
+| INS-1, 2, 4, 5 ; PER-1, 2 ; ECH-2, 6, 7 ; SUI-1 à 4 ; MEM-1 à 6 ; SAV-1 à 4 | Lot 3 : rubriques libres (PER-3), éditeur de règles, liste d'actions, réglages, jeu de démonstration |
+| Quatre règles de départ (tâche 2) | Lot 4 : import, `.ics`, CSV, bouton d'avis. Lot 5 : mise en ligne (INS-3) |
+
+## Global Constraints
+
+- Paquets limités à ceux de « Tech Stack », tous en développement : ils sont intégrés à la construction.
+- Aucun appel réseau hors des fichiers de l'application, aucune télémétrie, polices fournies avec l'application.
+- `src/moteur/` et `src/donnees/` n'importent jamais Svelte ; la date et l'heure leur sont passées en paramètre.
+- Une donnée illisible n'est jamais remplacée par une mémoire vide.
+- Textes en français courant, sans terme technique ni code d'erreur. Une action garde le même nom partout.
+- Clavier complet, focus visible, contrastes WCAG 2.1 AA, `prefers-reduced-motion` respecté, 1366 × 768 en référence et aucun débordement à 375 px.
+- Ne modifier ni `PRD.*` ni `CAHIER-DES-CHARGES.*`. Personnes fictives seulement.
+
+## Direction visuelle
+
+Reprendre la maquette, sans la réinterpréter.
+
+| Élément | Décision |
+|---|---|
+| Couleurs | encre `#1c2742`, encre secondaire `#54607a`, page `#e9f0ee`, trait `#cfdbd7`, classeur `#1a6350`, chemise `#f4c63d`, carmin `#b0213b` |
+| Sens | Carmin = retard, et rien d'autre. Jaune = 7 jours. Vert = plus tard et actions |
+| Titres, dates | Bricolage Grotesque |
+| Texte | Atkinson Hyperlegible Next, 16 px minimum, 13,5 px pour les légendes |
+| Signature | La frise de dix semaines, cliquable pour filtrer la liste |
+| Mouvement | Coup de tampon à « Marquer comme fait », glissement du volet, rien de plus |
+
+Écarts à corriger par rapport à la maquette : message « Annuler » sur toute la largeur en petit écran ; la couleur est toujours doublée d'un texte.
+
+## Review Focus
+
+1. Le fichier choisi pour la copie contient déjà un suivi : ne jamais l'écraser, proposer de l'ouvrir (tâche 5).
+2. La copie a été modifiée depuis un autre PC : arrêter l'écriture et le dire (tâche 5).
+3. Personne embauchée il y a des années : ne pas créer une série de faux retards (tâche 2).
+4. Deux fenêtres ouvertes : la seconde ne doit rien écrire, puis reprendre la main avec les données à jour (tâche 6).
+5. Mémoire illisible ou créée par une version plus récente : message clair, données laissées intactes (tâche 3).
+
+## Fichiers
+
+| Fichier | Rôle |
+|---|---|
+| `src/moteur/suivi.ts` (modifié) | Répétition sans dérive |
+| `src/donnees/modele.ts` | Types, données vides, contrôle et évolution du format |
+| `src/donnees/actions.ts`, `regles-depart.ts` | Toutes les modifications, en fonctions pures |
+| `src/donnees/memoire.ts` | IndexedDB |
+| `src/donnees/chiffrement.ts`, `copie.ts` | Copie chiffrée |
+| `src/application/magasin.svelte.ts` | État partagé, enregistrement, verrou de fenêtre |
+| `src/interface/*.svelte`, `src/styles.css` | Écrans |
+| `index.html`, `vite.config.ts`, `svelte.config.js`, `src/main.ts`, `public/icones/` | Application et installation |
+
+---
+
+### Task 1: Répétition sans dérive
+
+**Files:** Modify `src/moteur/suivi.ts` ; Test `tests/suivi.test.ts` (ajout seulement)
+
+**Interfaces — Produces:** `prochaineOccurrence(rep, prevue, realisee, cal, origine: DateIso = prevue): DateIso | null`. En répétition fixe, renvoie la première date `origine + k × intervalle` (k ≥ 1) strictement après `prevue`. Un intervalle nul ou négatif lève une erreur.
+
+- [ ] **Step 1: Ajouter les tests**
+
+```ts
+test('répétition mensuelle à partir d’un 31, sans dérive', () => {
+  const rep = { type: 'fixe', intervalle: { valeur: 1, unite: 'mois' } } as const;
+  expect(prochaineOccurrence(rep, '2027-01-31', '2027-01-31', cal, '2027-01-31')).toBe('2027-02-28');
+  expect(prochaineOccurrence(rep, '2027-02-28', '2027-02-28', cal, '2027-01-31')).toBe('2027-03-31');
+});
+test('intervalle nul refusé', () => {
+  const rep = { type: 'fixe', intervalle: { valeur: 0, unite: 'mois' } } as const;
+  expect(() => prochaineOccurrence(rep, '2027-01-31', '2027-01-31', cal)).toThrow();
+});
+```
+
+- [ ] **Step 2: Vérifier l'échec**, **Step 3: corriger**, **Step 4: `npm test` et `npm run types` passent**
+- [ ] **Step 5: Commit** : `fix: répétition fixe sans dérive en fin de mois`
+
+### Task 2: Modèle et actions
+
+**Files:** Create `src/donnees/modele.ts`, `src/donnees/actions.ts`, `src/donnees/regles-depart.ts` ; Test `tests/actions.test.ts`
+
+**Interfaces — Produces:**
+
+```ts
+// modele.ts
+export const VERSION = 1;
+export interface Personne {
+  id: string; nom: string; prenom: string; dateEntree: DateIso; contrat: 'CDI' | 'CDD' | 'Autre';
+  matricule?: string; dateFinContrat?: DateIso; categorie?: Categorie; service?: string;
+  responsable?: string; dateNaissance?: DateIso; archivee: boolean;
+}
+export interface EcheanceSuivie extends Echeance {
+  id: string; personneId: string | null; regleId: string | null; libelle: string;
+  origine: DateIso; realiseeLe?: DateIso; motif?: string; note?: string;
+}
+export interface Evenement { quand: string; echeanceId: string; texte: string } // quand : ISO avec heure
+export interface Donnees {
+  version: number; jeu: string; revision: number; // jeu : identifiant du suivi, fixe
+  personnes: Personne[]; echeances: EcheanceSuivie[]; journal: Evenement[];
+}
+export function donneesVides(jeu: string): Donnees;
+export function lireDonnees(brut: unknown): Donnees; // contrôle et fait évoluer ; lève ErreurFormat
+export class ErreurFormat extends Error { constructor(readonly raison: 'illisible' | 'plus-recent') }
+
+// actions.ts : chaque fonction renvoie un nouvel objet, revision + 1
+export interface Contexte { aujourdhui: DateIso; maintenant: string; nouvelId: () => string; cal: Calendrier; regles: Regle[] }
+export type SaisiePersonne = Omit<Personne, 'id' | 'archivee'>;
+export function verifierPersonne(s: SaisiePersonne): Partial<Record<keyof SaisiePersonne, string>>; // vide si tout va bien
+export function ajouterPersonne(d: Donnees, s: SaisiePersonne, c: Contexte): Donnees;
+export function modifierPersonne(d: Donnees, id: string, s: SaisiePersonne, c: Contexte): Donnees;
+export function archiverPersonne(d: Donnees, id: string, archivee: boolean, c: Contexte): Donnees;
+export function supprimerPersonne(d: Donnees, id: string): Donnees; // avec échéances et journal
+export function ajouterEcheance(d: Donnees, s: { personneId: string | null; libelle: string; date: DateIso; note?: string }, c: Contexte): Donnees;
+export function marquerFaite(d: Donnees, id: string, realiseeLe: DateIso, c: Contexte): Donnees;
+export function reporter(d: Donnees, id: string, date: DateIso, motif: string, c: Contexte): Donnees;
+export function classerSansObjet(d: Donnees, id: string, motif: string, c: Contexte): Donnees;
+export function aTraiter(d: Donnees): EcheanceSuivie[]; // triées ; exclut fait, sans objet et personnes archivées
+```
+
+**Règles de comportement**
+
+- Règles de départ, avec leur source en commentaire : fin d'essai CDI ; fin d'essai CDD ; visite d'information, 3 mois après l'entrée ; entretien de parcours, 1 an après l'entrée puis tous les 4 ans après réalisation.
+- À la création d'une personne, une date calculée **antérieure à aujourd'hui** ne crée pas d'échéance.
+- Une échéance reportée reste à traiter, à sa nouvelle date, et n'est plus recalculée.
+- Marquer comme faite une échéance répétée crée la suivante, une seule fois.
+- Modifier une personne recalcule ses échéances (`recalculer`), en crée si une règle s'applique désormais, et retire celles « à faire » non ajustées dont la règle ne s'applique plus.
+- « Annuler » (interface) rétablit l'objet `Donnees` précédent avec une `revision` supérieure : pas de fonction dédiée.
+- Contrôles : nom, prénom et date d'entrée obligatoires ; fin de contrat obligatoire en CDD et postérieure à l'entrée ; naissance antérieure à l'entrée.
+
+- [ ] **Step 1: Écrire les tests**, avec un contexte au `2026-12-23` et des identifiants `n1`, `n2`… :
+
+| Test | Attendu |
+|---|---|
+| Cadre en CDI entré le 2026-12-01 | essai `2027-03-31`, visite `2027-03-01`, entretien `2027-12-01` |
+| Même personne entrée le 2015-03-02 | aucune échéance |
+| Entrée corrigée au 2026-12-15, essai déjà fait | essai inchangé, visite `2027-03-15` |
+| Passage de CDI à CDD | essai CDI retiré, essai CDD créé |
+| Entretien fait le 2027-11-20 | suivant au `2031-11-20` ; un second appel n'en crée pas d'autre |
+| Report au 2027-04-10, puis entrée corrigée | reste au `2027-04-10`, présent dans `aTraiter` |
+| Archivage puis suppression | absente de `aTraiter` ; plus aucune trace dans `echeances` ni `journal` |
+| Chaque action | objet reçu inchangé, `revision` + 1, une ligne au journal pour les changements d'échéance |
+| `verifierPersonne` | un message par champ fautif, aucun sur une fiche correcte |
+| `lireDonnees` | aller-retour JSON identique ; `{}` et `null` : `illisible` ; `version: 2` : `plus-recent` |
+
+- [ ] **Step 2: Vérifier l'échec**, **Step 3: écrire les trois fichiers**, **Step 4: tests et types passent**
+- [ ] **Step 5: Commit** : `feat: modèle et actions`
+
+### Task 3: Mémoire du poste
+
+**Files:** Create `src/donnees/memoire.ts` ; Test `tests/memoire.test.ts` (`fake-indexeddb/auto`)
+
+**Interfaces — Produces:**
+
+```ts
+export interface LienCopie { fichier: FileSystemFileHandle; cle: CryptoKey; sel: Uint8Array; modifieLe: number | null }
+export interface Memoire {
+  lire(): Promise<Donnees | null>;                 // null = jamais utilisée
+  ecrire(d: Donnees): Promise<void>;
+  lireLien(): Promise<LienCopie | null>;
+  ecrireLien(l: LienCopie | null): Promise<void>;
+  securite(): Promise<Donnees[]>;                  // 3 dernières copies de sécurité
+  garderSecurite(d: unknown): Promise<void>;
+}
+export function ouvrirMemoire(nom?: string): Promise<Memoire>; // nom par défaut : 'duedate-rh'
+```
+
+IndexedDB sans bibliothèque, une seule table clé-valeur. Avant toute évolution de format, l'ancien contenu passe par `garderSecurite`.
+
+`// ponytail: tout le suivi est réécrit à chaque modification ; passer à une table par type si l'enregistrement dépasse 100 ms.`
+
+- [ ] **Step 1: Écrire les tests** : première lecture `null` ; écriture, réouverture, contenu identique ; contenu `{}` : `ErreurFormat` et contenu brut toujours présent ; quatre copies de sécurité : trois gardées, les plus récentes ; 1 000 personnes et 20 000 échéances écrites puis relues à l'identique.
+- [ ] **Step 2: Vérifier l'échec**, **Step 3: écrire**, **Step 4: tests et types passent**
+- [ ] **Step 5: Commit** : `feat: mémoire du poste`
+
+### Task 4: Chiffrement
+
+**Files:** Create `src/donnees/chiffrement.ts` ; Test `tests/chiffrement.test.ts`
+
+**Interfaces — Produces:**
+
+```ts
+export function creerCle(motDePasse: string, sel: Uint8Array): Promise<CryptoKey>; // PBKDF2 SHA-256, 600 000 tours, AES-GCM 256, non extractible
+export function chiffrer(d: Donnees, cle: CryptoKey, sel: Uint8Array): Promise<string>;
+export function dechiffrer(texte: string, motDePasse: string): Promise<Donnees>;
+export function lireEntete(texte: string): { jeu: string; revision: number } | null; // null = pas une copie DueDate RH
+export class MotDePasseIncorrect extends Error {}
+```
+
+Fichier : JSON `{ format: 'duedate-rh', version: 1, jeu, revision, sel, iv, contenu }`, binaires en base64, `iv` de 12 octets renouvelé à chaque écriture. `jeu` et `revision` sont authentifiés (données associées AES-GCM). `crypto.subtle` uniquement.
+
+- [ ] **Step 1: Écrire les tests** : aller-retour identique avec accents ; mauvais mot de passe : `MotDePasseIncorrect` ; en-tête modifié à la main : refus ; deux chiffrements du même contenu différents ; aucun nom lisible dans le fichier ; `lireEntete('bonjour')` et `lireEntete('{}')` : `null` ; suivi de 20 000 échéances accepté (pas de `String.fromCharCode(...tout)`).
+- [ ] **Step 2: Vérifier l'échec**, **Step 3: écrire**, **Step 4: tests et types passent**
+- [ ] **Step 5: Commit** : `feat: copies chiffrées`
+
+### Task 5: Copie automatique
+
+**Files:** Create `src/donnees/copie.ts` ; Test `tests/copie.test.ts` (faux fichier en mémoire)
+
+**Interfaces — Produces:**
+
+```ts
+export type EtatCopie =
+  | { type: 'aucune' }
+  | { type: 'a-jour'; quand: string }
+  | { type: 'interrompue'; raison: 'autorisation' | 'introuvable' | 'modifiee-ailleurs' | 'echec' };
+export function examinerFichier(f: FileSystemFileHandle): Promise<'vide' | 'copie' | 'autre'>;
+export function ecrireCopie(d: Donnees, lien: LienCopie): Promise<{ etat: EtatCopie; lien: LienCopie }>;
+export function lireCopie(f: File, motDePasse: string): Promise<Donnees>;
+```
+
+- `ecrireCopie` contrôle l'autorisation (`queryPermission`, sans la demander), puis compare `lastModified` avec `lien.modifieLe`. S'ils diffèrent, elle n'écrit rien et rend `modifiee-ailleurs`.
+- Un fichier `copie` ou `autre` n'est jamais choisi comme destination sans l'écran correspondant (tâche 8).
+
+- [ ] **Step 1: Écrire les tests** : écriture puis lecture identique ; autorisation absente, fichier supprimé, fichier modifié ailleurs, écriture en erreur : la bonne raison, et le contenu du fichier inchangé ; `examinerFichier` sur les trois cas.
+- [ ] **Step 2: Vérifier l'échec**, **Step 3: écrire**, **Step 4: tests et types passent**
+- [ ] **Step 5: Commit** : `feat: copie automatique`
+
+### Task 6: Application installable et état partagé
+
+**Files:** Create `index.html`, `vite.config.ts`, `svelte.config.js`, `src/main.ts`, `src/application/magasin.svelte.ts`, `src/interface/App.svelte`, `src/styles.css`, `public/icones/` ; Modify `package.json` (scripts `dev`, `build`, `apercu`, `types` avec `svelte-check`), `tsconfig.json`
+
+**Interfaces — Produces:**
+
+```ts
+export const magasin: {
+  readonly donnees: Donnees | null;          // null = premier lancement
+  readonly mode: 'chargement' | 'ecriture' | 'lecture' | 'erreur';
+  readonly erreur: 'illisible' | 'plus-recent' | null;
+  readonly copie: EtatCopie;
+  readonly persistant: boolean;              // réponse de navigator.storage.persist()
+  readonly aujourdhui: DateIso;              // recalculé au retour sur la fenêtre et à minuit
+  appliquer(action: (d: Donnees, c: Contexte) => Donnees, annonce?: string): Promise<void>;
+  annuler(): Promise<void>;
+};
+```
+
+- `appliquer` enregistre d'abord en mémoire, puis lance la copie (regroupée sur 1 seconde). Si l'enregistrement échoue, l'écran revient à l'état précédent et le dit.
+- Verrou `navigator.locks` exclusif : sans lui, mode `lecture`. À sa libération, la fenêtre relit la mémoire puis passe en `ecriture`.
+- Installation : `vite-plugin-pwa`, `registerType: 'prompt'`, `base: './'`, langue `fr`, nom « DueDate RH ». Icône 192, 512 et masquable : bloc-date vert, chiffre blanc, bandeau jaune.
+- Politique de sécurité dans le HTML construit : `default-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'`.
+- Pastille sur l'icône (`navigator.setAppBadge`) : nombre de retards.
+
+- [ ] **Step 1: Écrire** l'ossature : barre du haut, deux onglets, état de la copie, couleurs et polices de la maquette
+- [ ] **Step 2: Vérifier** : `npm test`, `npm run types`, `npm run build` passent
+- [ ] **Step 3: Contrôle de Claude** : console sans erreur ; aucune requête externe ; rechargement hors ligne ; seconde fenêtre en lecture, qui prend la main à la fermeture de la première
+- [ ] **Step 4: Commit** : `feat: application installable`
+
+### Task 7: Tableau de bord
+
+**Files:** Create `src/interface/Echeances.svelte`, `Frise.svelte`, `Ligne.svelte`, `Volet.svelte`, `FormulaireEcheance.svelte`, `Annonce.svelte`, `src/interface/textes.ts` ; Test `tests/textes.test.ts`
+
+**Interfaces — Produces:** `delaiEnMots(jours: number): string` ; `phraseDuJour(retards: number, septJours: number): string` ; `semaines(aujourdhui: DateIso, n: number): { debut: DateIso; mois: string }[]` (semaines commençant le lundi).
+
+- Phrase d'accueil, frise, groupes « En retard », « Dans les 7 jours », « Dans les 30 jours », « Plus tard », volet et tampon comme dans la maquette. Filtres par type, service et responsable.
+- Volet : « Marquer comme fait » (date modifiable, aujourd'hui par défaut), « Reporter » (date et motif), « Sans objet » (motif), origine de la date, historique.
+- Les échéances faites pendant la session restent visibles avec leur tampon ; au-delà, un lien « Voir les échéances traitées ».
+- Vide : « Aucune échéance pour l'instant. Ajoutez une personne : ses échéances se calculent toutes seules. »
+
+- [ ] **Step 1: Tester `textes.ts`** : `-14` → « 14 jours de retard », `-1` → « 1 jour de retard », `0` → « aujourd'hui », `1` → « demain », `5` → « dans 5 jours » ; `(2, 3)` → « 2 échéances en retard, 3 dans les 7 jours », `(0, 1)` → « 1 échéance dans les 7 jours », `(0, 0)` → « Tout est à jour » ; première semaine du 2026-12-23 : `2026-12-21`
+- [ ] **Step 2: Écrire les écrans**
+- [ ] **Step 3: Contrôle de Claude** : comparaison avec la maquette à 1366 × 768 et 375 px ; parcours complet au clavier ; « Annuler » ; 20 000 échéances affichées en moins d'une seconde (groupe « Plus tard » replié au-delà de 50)
+- [ ] **Step 4: Commit** : `feat: tableau de bord`
+
+### Task 8: Personnes, premier lancement et copies
+
+**Files:** Create `src/interface/Personnes.svelte`, `FichePersonne.svelte`, `Accueil.svelte`, `Copies.svelte`, `Erreur.svelte`
+
+- **Personnes** : tableau de la maquette, recherche sans accents, fiche dans le volet, champs facultatifs repliés, erreurs sous chaque champ. Archiver, ou supprimer après confirmation qui nomme la personne et le nombre d'échéances perdues.
+- **Premier lancement** : « Choisir l'emplacement de la copie », puis mot de passe saisi deux fois avec l'avertissement « Mot de passe perdu : copie illisible, personne ne pourra la rouvrir ». Ou « Ouvrir ma copie ». Un lien discret permet de continuer sans copie.
+- **Fichier déjà utilisé** : s'il contient un suivi, « Ce fichier contient déjà un suivi DueDate RH » avec « Ouvrir ce suivi » ou « Choisir un autre fichier ». Autre contenu : seulement « Choisir un autre fichier ».
+- **Restauration** : aperçu (personnes, échéances, version), copie de sécurité de l'existant, puis remplacement.
+- **Copies** (clic sur l'état) : rétablir, changer de fichier, enregistrer une copie maintenant, réponse du navigateur sur la conservation. `modifiee-ailleurs` : ouvrir la version du fichier, ou garder celle de ce PC dans un nouveau fichier.
+- **Sans écriture directe de fichier** (Firefox, Safari) : téléchargement manuel et rappel après 7 jours.
+- **Erreur** : `illisible` propose d'ouvrir une copie ou d'enregistrer le contenu brut ; `plus-recent` demande de recharger l'application. Rien n'est effacé.
+
+- [ ] **Step 1: Écrire les écrans**
+- [ ] **Step 2: Vérifier** : `npm test`, `npm run types`, `npm run build` passent
+- [ ] **Step 3: Contrôle de Claude** : premier lancement, ajout de 5 personnes, fermeture et réouverture, effacement de la mémoire puis restauration, mauvais mot de passe, mémoire illisible
+- [ ] **Step 4: Commit** : `feat: personnes et copies`
+
+---
+
+## Contrôle final
+
+- [ ] **Claude** : tests, types, construction ; relecture du diff complet ; recherche de requêtes externes et de données personnelles ; passage de la recette (§ 8) pour les cas du lot
+- [ ] **Vous, dans Edge (10 minutes)** : installer l'application, choisir un fichier dans Documents, redémarrer le PC, vérifier que tout est là. Les fenêtres de choix de fichier et l'installation ne peuvent pas être contrôlées par Claude. Vérifier aussi si Edge redemande l'autorisation d'écrire à chaque ouverture : l'écran le prévoit, mais cela pèse sur le confort
