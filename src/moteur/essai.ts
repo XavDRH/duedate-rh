@@ -19,7 +19,7 @@ export interface SaisieEssai {
 }
 export interface ResultatEssai { fin: DateIso; base: 'loi' | 'convention' | 'contrat'; finLegale: DateIso }
 
-function finEnMois(debut: DateIso, mois: number): DateIso {
+export function finEnMois(debut: DateIso, mois: number): DateIso {
   const arrivee = ajouterMois(debut, mois);
   return arrivee.slice(-2) === debut.slice(-2) ? ajouterJours(arrivee, -1) : arrivee;
 }
