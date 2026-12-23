@@ -35,7 +35,7 @@
     {#each colonnes as col, i}
       {const libelle = $derived(i === 0 ? (col.nombre ? 'à traiter' : 'rien') : i === 1 ? 'cette semaine' : 'du ' + dateFr(col.debut))}
       <button class={['sem', { ici: i === 1 }]} aria-pressed={semaine === col.debut}
-        aria-label={(i ? libelle : 'En retard') + ', ' + col.nombre + ' échéance' + (col.nombre > 1 ? 's' : '')}
+        aria-label={(i ? '' : 'En retard : ') + (i || col.nombre ? col.nombre + ' échéance' + (col.nombre > 1 ? 's ' : ' ') : '') + libelle}
         onclick={() => semaine = semaine === col.debut ? null : col.debut}>
         {#if col.nombre > 10}<small>{col.nombre} échéances</small>{/if}
         <span class="marques">{#each col.marques as classe}<b class={classe}></b>{/each}</span>
