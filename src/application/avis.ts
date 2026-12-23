@@ -1,5 +1,5 @@
 /** Adresse publique qui reçoit les avis. Vide : le bouton et l'invitation n'apparaissent pas. */
-export const ADRESSE_AVIS = '';
+export const ADRESSE_AVIS = 'linkedXav@gmail.com';
 export const VERSION_APPLICATION: string = __VERSION__;
 
 export const messageAvis = () => ['Bonjour,', '',

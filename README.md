@@ -29,7 +29,7 @@ Les grandes entreprises ont un SIRH. Beaucoup de PME ont un tableur, un agenda e
 
 ## Donner son avis
 
-Une règle fausse, un écran peu clair, une idée ? [Ouvrez un sujet](https://github.com/XavDRH/duedate-rh/issues), sans jamais citer de salarié.
+Une règle fausse, un écran peu clair, une idée ? Écrivez à [linkedXav@gmail.com](mailto:linkedXav@gmail.com?subject=Mon%20avis%20sur%20DueDate%20RH) ou [ouvrez un sujet](https://github.com/XavDRH/duedate-rh/issues), sans jamais citer de salarié.
 
 ## Pour les développeurs
 
