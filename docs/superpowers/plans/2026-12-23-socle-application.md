@@ -104,6 +104,7 @@ export interface Personne {
 }
 export interface EcheanceSuivie extends Echeance {
   id: string; personneId: string | null; regleId: string | null; libelle: string;
+  dateCalculee: DateIso | null; // null si saisie à la main ; tenue à jour même quand la date est ajustée
   origine: DateIso; realiseeLe?: DateIso; motif?: string; note?: string;
 }
 export interface Evenement { quand: string; echeanceId: string; texte: string } // quand : ISO avec heure
@@ -125,6 +126,8 @@ export function archiverPersonne(d: Donnees, id: string, archivee: boolean, c: C
 export function supprimerPersonne(d: Donnees, id: string): Donnees; // avec échéances et journal
 export function ajouterEcheance(d: Donnees, s: { personneId: string | null; libelle: string; date: DateIso; note?: string }, c: Contexte): Donnees;
 export function marquerFaite(d: Donnees, id: string, realiseeLe: DateIso, c: Contexte): Donnees;
+export function ajusterDate(d: Donnees, id: string, date: DateIso, c: Contexte): Donnees;  // corrige la date, statut inchangé
+export function retablirDate(d: Donnees, id: string, c: Contexte): Donnees;               // revient à dateCalculee
 export function reporter(d: Donnees, id: string, date: DateIso, motif: string, c: Contexte): Donnees;
 export function classerSansObjet(d: Donnees, id: string, motif: string, c: Contexte): Donnees;
 export function aTraiter(d: Donnees): EcheanceSuivie[]; // triées ; exclut fait, sans objet et personnes archivées
@@ -135,6 +138,8 @@ export function aTraiter(d: Donnees): EcheanceSuivie[]; // triées ; exclut fait
 - Règles de départ, avec leur source en commentaire : fin d'essai CDI ; fin d'essai CDD ; visite d'information, 3 mois après l'entrée ; entretien de parcours, 1 an après l'entrée puis tous les 4 ans après réalisation.
 - À la création d'une personne, une date calculée **antérieure à aujourd'hui** ne crée pas d'échéance.
 - Une échéance reportée reste à traiter, à sa nouvelle date, et n'est plus recalculée.
+- **Ajuster** corrige une date mal calculée (convention collective) ; **reporter** déplace un rendez-vous et demande un motif. Une date ajustée n'est plus écrasée par le calcul. La rétablir la rend de nouveau automatique.
+- Une échéance née d'une répétition n'est pas recalculée depuis la date d'entrée.
 - Marquer comme faite une échéance répétée crée la suivante, une seule fois.
 - Modifier une personne recalcule ses échéances (`recalculer`), en crée si une règle s'applique désormais, et retire celles « à faire » non ajustées dont la règle ne s'applique plus.
 - « Annuler » (interface) rétablit l'objet `Donnees` précédent avec une `revision` supérieure : pas de fonction dédiée.
@@ -150,6 +155,9 @@ export function aTraiter(d: Donnees): EcheanceSuivie[]; // triées ; exclut fait
 | Passage de CDI à CDD | essai CDI retiré, essai CDD créé |
 | Entretien fait le 2027-11-20 | suivant au `2031-11-20` ; un second appel n'en crée pas d'autre |
 | Report au 2027-04-10, puis entrée corrigée | reste au `2027-04-10`, présent dans `aTraiter` |
+| Date ajustée au 2027-02-20, puis entrée corrigée | reste au `2027-02-20`, statut `a-faire`, `dateCalculee` mise à jour |
+| Date rétablie ensuite | prend la nouvelle `dateCalculee`, redevient automatique, deux lignes au journal |
+| Entretien répété, puis entrée corrigée | l'entretien suivant ne bouge pas |
 | Archivage puis suppression | absente de `aTraiter` ; plus aucune trace dans `echeances` ni `journal` |
 | Chaque action | objet reçu inchangé, `revision` + 1, une ligne au journal pour les changements d'échéance |
 | `verifierPersonne` | un message par champ fautif, aucun sur une fiche correcte |
@@ -267,7 +275,7 @@ export const magasin: {
 **Interfaces — Produces:** `delaiEnMots(jours: number): string` ; `phraseDuJour(retards: number, septJours: number): string` ; `semaines(aujourdhui: DateIso, n: number): { debut: DateIso; mois: string }[]` (semaines commençant le lundi).
 
 - Phrase d'accueil, frise, groupes « En retard », « Dans les 7 jours », « Dans les 30 jours », « Plus tard », volet et tampon comme dans la maquette. Filtres par type, service et responsable.
-- Volet : « Marquer comme fait » (date modifiable, aujourd'hui par défaut), « Reporter » (date et motif), « Sans objet » (motif), origine de la date, historique.
+- Volet : « Marquer comme fait » (date modifiable, aujourd'hui par défaut), « Reporter » (date et motif), « Sans objet » (motif), historique. Section « Pourquoi cette date ? » : la phrase se termine par le lien **« modifier la date »**, qui ouvre un calendrier sur place (« Enregistrer la date », « Annuler »). Date ajustée : « Date choisie par vous. Le calcul donnait le … », avec « Modifier la date » et « revenir à la date calculée ».
 - Les échéances faites pendant la session restent visibles avec leur tampon ; au-delà, un lien « Voir les échéances traitées ».
 - Vide : « Aucune échéance pour l'instant. Ajoutez une personne : ses échéances se calculent toutes seules. »
 

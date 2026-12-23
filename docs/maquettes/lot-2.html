@@ -100,7 +100,12 @@ main{max-width:1240px;margin:0 auto;padding:1.75rem 1.75rem 5rem}
 .cases input{width:19px;height:19px;accent-color:var(--classeur);margin:.15rem 0 0;flex:none}
 .histo{margin:0;padding:0;list-style:none;color:var(--encre-2);font-size:.95rem}
 .histo li{padding:.3rem 0}
-.source{font-size:.95rem;color:var(--encre-2)}
+.source{font-size:.95rem;color:var(--encre-2);margin:0 0 .5rem}
+.lien{border:0;background:none;padding:0;color:var(--classeur);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.lien:hover{color:var(--classeur-fonce);text-decoration-thickness:2px}
+.ajuster{background:var(--page);border-radius:var(--rayon);padding:.9rem 1rem;display:grid;gap:.65rem}
+.ajuster label{font-weight:700}
+.ajuster input{border:1px solid #6d7b8c;border-radius:8px;background:#fff;padding:.5rem .7rem;width:100%}
 
 /* Personnes */
 .outils{display:flex;gap:.75rem;margin-bottom:1rem;flex-wrap:wrap}
@@ -187,7 +192,7 @@ const M=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oc
 const ML=['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
 const P=[['Belhadj','Karim','CDI','Atelier','01/11/2026'],['Carpentier','Inès','CDI','Comptabilité','18/09/2026'],['Fontaine','Léa','CDD','Accueil','30/11/2026'],['Guérin','Paul','CDI','Commerce','06/10/2026'],['Haddad','Nora','CDI','Atelier','12/01/2026'],['Lemoine','Julie','CDI','Commerce','16/11/2026'],['Nguyen','Sophie','CDI','Études','02/03/2023'],['Oudin','Marc','CDI','Direction','09/12/2022'],['Perrot','Hugo','CDD','Logistique','01/12/2026'],['Roussel','Anaïs','CDI','Études','16/02/2023']];
 const E=[['2026-12-09',7,"Entretien de parcours professionnel"],['2026-12-18',1,"Visite d'information et de prévention"],['2026-12-24',0,"Fin de période d'essai"],['2026-12-28',2,"Fin de période d'essai"],['2026-12-30',6,"Renouvellement d'autorisation de travail"],['2027-01-05',3,"Visite d'information et de prévention"],['2027-01-11',4,"Entretien de parcours professionnel"],['2027-01-15',5,"Fin de période d'essai"],['2027-01-15',8,"Fin de contrat à durée déterminée"],['2027-02-01',0,"Visite d'information et de prévention"],['2027-02-15',5,"Visite d'information et de prévention"],['2027-02-16',9,"Entretien de parcours professionnel"],['2027-02-26',8,"Visite d'information et de prévention"]]
- .map(([d,p,t],i)=>({id:i,t:Date.parse(d),p:P[p],type:t,faite:false}));
+ .map(([d,p,t],i)=>({id:i,t:Date.parse(d),p:P[p],type:t,faite:false,calc:Date.parse(d),histo:['1er déc., échéance créée']}));
 const $=s=>document.querySelector(s), h=s=>s.replace(/</g,'&lt;');
 const ecart=e=>Math.round((e.t-AUJ)/J), etat=e=>ecart(e)<0?'r':ecart(e)<=7?'s':'n';
 const nom=e=>e.p[1]+' '+e.p[0], court=t=>{const d=new Date(t);return d.getUTCDate()+' '+M[d.getUTCMonth()]};
@@ -224,11 +229,17 @@ function ouvrir(e){
   <div class="gros ${c}"><strong>${court(e.t)} ${new Date(e.t).getUTCFullYear()}</strong><span>${delai(ecart(e))}</span></div>
   <div class="actions"><button class="bouton" data-f="${e.id}">Marquer comme fait</button><button class="bouton leger">Reporter</button><button class="bouton leger">Sans objet</button></div>
   <h3>À faire</h3><div class="cases"><label><input type="checkbox" checked>Prévenir le responsable</label><label><input type="checkbox">Convoquer la personne</label><label><input type="checkbox">Classer le document signé</label></div>
-  <h3>Pourquoi cette date ?</h3><p class="source">Calculée à partir de la date d'entrée, le ${e.p[4]}. Votre convention collective peut prévoir autre chose : vous pouvez modifier la date.</p>
-  <h3>Historique</h3><ul class="histo"><li>21 déc., première action cochée</li><li>1er déc., échéance créée</li></ul>`;
-  $('#volet').showModal();
+  <h3>Pourquoi cette date ?</h3>${e.t===e.calc
+    ?`<p class="source">Calculée à partir de la date d'entrée, le ${e.p[4]}. Votre convention collective peut prévoir autre chose : <button class="lien" data-m="${e.id}">modifier la date</button>.</p>`
+    :`<p class="source">Date choisie par vous. Le calcul donnait le ${court(e.calc)} ${new Date(e.calc).getUTCFullYear()}. <button class="lien" data-m="${e.id}">Modifier la date</button> ou <button class="lien" data-c="${e.id}">revenir à la date calculée</button>.</p>`}
+  <form class="ajuster" id="ajuster" hidden><label for="nd">Nouvelle date</label><input type="date" id="nd" required value="${new Date(e.t).toISOString().slice(0,10)}"><div class="actions"><button class="bouton">Enregistrer la date</button><button type="button" class="bouton leger" data-n>Annuler</button></div></form>
+  <h3>Historique</h3><ul class="histo">${e.histo.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+  $('#ajuster').onsubmit=ev=>{ev.preventDefault();changer(e,Date.parse($('#nd').value))};
+  if(!$('#volet').open)$('#volet').showModal();
 }
-function faire(id){const e=E[id];e.faite=true;neuf=id;if($('#volet').open)$('#volet').close();rendre();
+function changer(e,t){if(t!==e.t){e.histo.unshift(`23 déc., date passée du ${court(e.t)} au ${court(t)}`);e.t=t;E.sort((a,b)=>a.t-b.t)}rendre();ouvrir(e);$('#volet .lien').focus()}
+const par=id=>E.find(e=>e.id===+id);
+function faire(id){const e=par(id);e.faite=true;neuf=id;if($('#volet').open)$('#volet').close();rendre();
   $('#annonce').innerHTML=`<span>${h(nom(e))} : marquée comme faite</span><button data-a="${id}">Annuler</button>`;$('#annonce').hidden=false;clearTimeout(minuteur);minuteur=setTimeout(()=>$('#annonce').hidden=true,7000)}
 function personnes(q=''){const n=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   const l=P.filter(p=>n(p.join(' ')).includes(n(q)));$('#nbp').textContent=pl(l.length,'personne')+' suivie'+(l.length>1?'s':'');
@@ -240,8 +251,8 @@ function copie(coupee){$('#copie').classList.toggle('coupee',coupee);$('#copie s
 document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b){if(ev.target===$('#volet'))$('#volet').close();return}
   const d=b.dataset;
   if(d.vue)vue(d.vue); if(d.s!==undefined){filtre=filtre===+d.s?null:+d.s;rendre();$(`[data-s="${d.s}"]`).focus()}
-  if(b.id==='tout'){filtre=null;rendre()} if(d.o)ouvrir(E[d.o]); if(d.f)faire(+d.f); if('x' in d)$('#volet').close();
-  if(d.a){E[d.a].faite=false;$('#annonce').hidden=true;rendre()}
+  if(b.id==='tout'){filtre=null;rendre()} if(d.o)ouvrir(par(d.o)); if(d.m){$('#ajuster').hidden=false;$('#nd').focus()} if('n' in d){$('#ajuster').hidden=true;$('#volet .lien').focus()} if(d.c)changer(par(d.c),par(d.c).calc); if(d.f)faire(+d.f); if('x' in d)$('#volet').close();
+  if(d.a){par(d.a).faite=false;$('#annonce').hidden=true;rendre()}
   if(b.id==='v-accueil')vue($('#accueil').hidden?'accueil':'echeances'); if(b.id==='v-copie')copie(true); if(b.id==='copie')copie(false)});
 $('#cherche').addEventListener('input',e=>personnes(e.target.value));
 rendre();
