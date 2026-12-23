@@ -33,7 +33,7 @@ export async function ouvrirMemoire(nom = 'duedate-rh'): Promise<Memoire> {
 
   function ecrire(action: (table: IDBObjectStore) => void): Promise<void> {
     return new Promise((resoudre, refuser) => {
-      const transaction = base.transaction('memoire', 'readwrite');
+      const transaction = base.transaction('memoire', 'readwrite', { durability: 'strict' });
       transaction.oncomplete = () => resoudre();
       transaction.onabort = () => refuser(transaction.error);
       action(transaction.objectStore('memoire'));

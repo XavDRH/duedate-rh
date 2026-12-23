@@ -53,3 +53,16 @@ test('aller-retour de 20 000 échéances', async () => {
   const copie = await chiffrer(volume, cle, sel);
   expect(await dechiffrer(copie, motDePasse)).toEqual(volume);
 });
+
+test('les deux écritures Unicode du même mot de passe ouvrent la copie', async () => {
+  expect(await dechiffrer(texte, motDePasse.normalize('NFD'))).toEqual(suivi);
+});
+
+test('une version future reste identifiable même si son contenu a changé de format', async () => {
+  const future = JSON.stringify({ format: 'duedate-rh', version: 2, jeu: 'équipe', revision: 7 });
+  expect(lireEntete(future)).toEqual({ jeu: 'équipe', revision: 7 });
+  await expect(dechiffrer(future, motDePasse)).rejects.toMatchObject({ raison: 'plus-recent' });
+  const incomplete = JSON.stringify({ format: 'duedate-rh', version: 3 });
+  expect(lireEntete(incomplete)).toBeNull();
+  await expect(dechiffrer(incomplete, motDePasse)).rejects.toMatchObject({ raison: 'plus-recent' });
+});

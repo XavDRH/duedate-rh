@@ -25,7 +25,7 @@ function octets(texte: string) {
 }
 
 export async function creerCle(motDePasse: string, sel: Uint8Array): Promise<CryptoKey> {
-  const source = await crypto.subtle.importKey('raw', encodeur.encode(motDePasse), 'PBKDF2', false, ['deriveKey']);
+  const source = await crypto.subtle.importKey('raw', encodeur.encode(motDePasse.normalize('NFC')), 'PBKDF2', false, ['deriveKey']);
   return crypto.subtle.deriveKey(
     { name: 'PBKDF2', hash: 'SHA-256', iterations: 600_000, salt: new Uint8Array(sel) },
     source, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'],
@@ -45,23 +45,32 @@ export async function chiffrer(d: Donnees, cle: CryptoKey, sel: Uint8Array): Pro
 function lireCopie(texte: string) {
   try {
     const { format, version, jeu, revision, sel, iv, contenu } = JSON.parse(texte);
-    if (format !== 'duedate-rh' || version !== 1 || typeof jeu !== 'string' || !jeu.trim()
-      || !Number.isSafeInteger(revision) || revision < 0 || typeof sel !== 'string' || !sel
+    if (format !== 'duedate-rh') return null;
+    if (typeof version === 'number' && version > 1) return { plusRecente: true, jeu, revision } as const;
+    if (version !== 1 || typeof sel !== 'string' || !sel
       || typeof iv !== 'string' || atob(iv).length !== 12 || typeof contenu !== 'string' || !contenu) return null;
-    return { jeu, revision, sel, iv, contenu };
+    return { plusRecente: false, jeu, revision, sel, iv, contenu } as const;
   } catch {
     return null;
   }
 }
 
+function enteteValide(jeu: unknown, revision: unknown) {
+  return typeof jeu === 'string' && jeu.trim().length > 0
+    && typeof revision === 'number' && Number.isSafeInteger(revision) && revision >= 0;
+}
+
 export function lireEntete(texte: string): { jeu: string; revision: number } | null {
   const copie = lireCopie(texte);
-  return copie && { jeu: copie.jeu, revision: copie.revision };
+  if (!copie || !enteteValide(copie.jeu, copie.revision)) return null;
+  return { jeu: copie.jeu, revision: copie.revision };
 }
 
 export async function dechiffrer(texte: string, motDePasse: string): Promise<Donnees> {
   const copie = lireCopie(texte);
   if (!copie) throw new ErreurFormat('illisible');
+  if (copie.plusRecente) throw new ErreurFormat('plus-recent');
+  if (!enteteValide(copie.jeu, copie.revision)) throw new ErreurFormat('illisible');
   const { jeu, revision, sel, iv, contenu } = copie;
   let brut: unknown;
   try {
