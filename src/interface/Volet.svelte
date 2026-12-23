@@ -1,0 +1,163 @@
+<script lang="ts">
+  import { onMount, tick } from 'svelte';
+  import { magasin } from '../application/magasin.svelte';
+  import { ajusterDate, classerSansObjet, decider, marquerFaite, renouvelerEssai, reporter, retablirDate } from '../donnees/actions';
+  import type { EcheanceSuivie, Personne } from '../donnees/modele';
+  import { ecartJours } from '../moteur/dates';
+  import { couleur, court, delaiEnMots, explication, nom, traitee } from './textes';
+  import FormulaireEcheance from './FormulaireEcheance.svelte';
+
+  let { e, p, fermer, retenir }: {
+    e?: EcheanceSuivie; p?: Personne; fermer: () => void; retenir: (id: string) => void;
+  } = $props();
+  const d = $derived(magasin.donnees!);
+  const lecture = $derived(magasin.mode !== 'ecriture');
+  const renouvelable = $derived(p?.contrat === 'CDI' && !e?.essaiRenouvele &&
+    p.categorie && d.entreprise.essais[p.categorie]?.renouvellement !== 'non');
+  const historique = $derived(d.journal.filter(l => l.echeanceId === e?.id).reverse());
+  let dialogue: HTMLDialogElement;
+  let retour: HTMLElement | null;
+  let action = $state('');
+  let date = $state('');
+  let motif = $state('');
+  let erreur = $state('');
+  let attente = $state(false);
+  const bloqué = $derived(lecture || attente);
+
+  onMount(() => {
+    dialogue.showModal();
+    if (!e) dialogue.querySelector('input')?.focus();
+  });
+
+  async function choisir(choix: string) {
+    erreur = motif = '';
+    if (choix) retour = document.activeElement as HTMLElement;
+    action = choix;
+    date = choix === 'modifier' || choix === 'Reporter' ? e!.date
+      : choix === 'Essai renouvelé' ? '' : magasin.aujourdhui;
+    await tick();
+    if (choix) dialogue.querySelector<HTMLInputElement>('form input')?.focus();
+    else (retour?.isConnected ? retour : dialogue.querySelector<HTMLButtonElement>('button.lien'))?.focus();
+  }
+
+  async function valider(choix: string) {
+    if (!e || bloqué) return;
+    const { id } = e;
+    const avant = d;
+    erreur = '';
+    const annonce = choix === 'modifier' ? 'Date ajustée.' : choix === 'rétablir' ? 'Date calculée rétablie.'
+      : choix === 'Reporter' ? 'Échéance reportée.' : choix === 'Marquer comme fait' ? 'Échéance marquée comme faite.' : choix + '.';
+    attente = true;
+    await magasin.appliquer((donnees, c) => {
+      switch (choix) {
+        case 'modifier': return ajusterDate(donnees, id, date, c);
+        case 'rétablir': return retablirDate(donnees, id, c);
+        case 'Reporter': return reporter(donnees, id, date, motif, c);
+        case 'Sans objet': return classerSansObjet(donnees, id, motif, c);
+        case 'Essai renouvelé': return renouvelerEssai(donnees, id, date, c);
+        case 'Embauche confirmée': return decider(donnees, id, 'confirmee', date, c);
+        case 'Essai rompu': return decider(donnees, id, 'rompue', date, c);
+        case 'Marquer comme fait': return marquerFaite(donnees, id, date, c);
+        default: throw new Error('Choisissez une action.');
+      }
+    }, annonce);
+    attente = false;
+    if (magasin.donnees === avant) {
+      erreur = magasin.message;
+      return;
+    }
+    if (choix === 'modifier' || choix === 'rétablir') await choisir('');
+    else {
+      if (magasin.donnees?.echeances.some(v => v.id === id && traitee(v))) retenir(id);
+      dialogue.close();
+    }
+  }
+</script>
+
+{#snippet formulaire()}
+  <form class="ajuster" onsubmit={event => { event.preventDefault(); valider(action); }}>
+    {#if action === 'Essai renouvelé'}
+      <p class="source">Avant de renouveler, vérifiez l’accord de branche, la clause au contrat et l’accord écrit du salarié.</p>
+    {/if}
+    {#if action !== 'Sans objet'}
+      <label for="date-action">{action === 'Marquer comme fait' ? 'Date de réalisation'
+        : action === 'Essai renouvelé' ? 'Nouvelle fin de l’essai'
+        : action === 'modifier' || action === 'Reporter' ? 'Nouvelle date' : 'Date de décision'}</label>
+      <input id="date-action" type="date" required bind:value={date} />
+    {/if}
+    {#if action === 'Reporter' || action === 'Sans objet'}
+      <label for="motif">Motif</label>
+      <input id="motif" required bind:value={motif} />
+    {/if}
+    {#if erreur}<p role="alert" class="erreur">{erreur}</p>{/if}
+    <div class="actions">
+      <button class="bouton" disabled={bloqué}>{action === 'modifier' ? 'Enregistrer la date' : action}</button>
+      <button type="button" class="bouton leger" disabled={attente} onclick={() => choisir('')}>Annuler</button>
+    </div>
+  </form>
+{/snippet}
+
+<dialog class="volet" aria-labelledby="titre-volet" bind:this={dialogue} onclose={fermer}
+  onpointerdown={event => { if (event.target === dialogue && event.clientX < dialogue.getBoundingClientRect().left) dialogue.close(); }}>
+  <header>
+    <div>
+      <h2 id="titre-volet">{e?.libelle ?? 'Ajouter une échéance'}</h2>
+      {#if p}<p>{[nom(p), p.contrat, p.service].filter(Boolean).join(', ')}</p>{/if}
+    </div>
+    <button class="fermer" onclick={() => dialogue.close()}>Fermer</button>
+  </header>
+  {#if !e}
+    <FormulaireEcheance fermer={() => dialogue.close()} />
+  {:else}
+    {const jours = $derived(ecartJours(magasin.aujourdhui, e.date))}
+    <div class={['gros', !traitee(e) && couleur(jours)]}>
+      <strong>{court(e.date)} {e.date.slice(0, 4)}</strong>
+      <span>{e.realiseeLe ? 'Fait le ' + court(e.realiseeLe) : traitee(e) ? 'Sans objet' : delaiEnMots(jours)}</span>
+    </div>
+    {#if e.note}<p>{e.note}</p>{/if}
+    {#if !traitee(e)}
+      {#if e.decisionAvant}
+        <h3>Quelle est votre décision ?</h3>
+        <p class="source">
+          {#if e.decisionAvant < magasin.aujourdhui}
+            Le délai de prévenance n'est plus entier depuis le {court(e.decisionAvant)}. Vérifiez les conséquences avant de rompre l'essai.
+          {:else}
+            Pour rompre l'essai en respectant le délai de prévenance, prévenez la personne au plus tard le {court(e.decisionAvant)}.
+          {/if}
+        </p>
+      {/if}
+      {#if action && action !== 'modifier'}
+        {@render formulaire()}
+      {:else}
+        <div class="actions">
+          {#each e.decisionAvant ? ['Embauche confirmée', 'Essai renouvelé', 'Essai rompu'] : ['Marquer comme fait', 'Reporter', 'Sans objet'] as choix, i}
+            {#if choix !== 'Essai renouvelé' || renouvelable}
+              <button class={['bouton', { leger: i > 0 }]} disabled={bloqué} onclick={() => choisir(choix)}>{choix}</button>
+            {/if}
+          {/each}
+        </div>
+      {/if}
+    {/if}
+
+    <h3>Pourquoi cette date ?</h3>
+    <p class="source">
+      {explication(d, e, p)}
+      {#if e.ajusteeManuellement}
+        Date choisie par vous.
+        {#if e.dateCalculee}Le calcul donnait le {court(e.dateCalculee)} {e.dateCalculee.slice(0, 4)}.{/if}
+      {:else if e.statut === 'reporte'}Échéance reportée. {e.motif ?? ''}{/if}
+      {#if !traitee(e) && !action}
+        <button class="lien" disabled={bloqué} onclick={() => choisir('modifier')}>{e.ajusteeManuellement ? 'Modifier' : 'modifier'} la date</button>{#if e.ajusteeManuellement && e.dateCalculee}
+          ou <button class="lien" disabled={bloqué} onclick={() => valider('rétablir')}>revenir à la date calculée</button>{/if}.
+      {/if}
+    </p>
+    {#if action === 'modifier'}{@render formulaire()}
+    {:else if !action && erreur}<p class="erreur" role="alert">{erreur}</p>{/if}
+    <h3>Historique</h3>
+    <ul class="histo">
+      {#each historique as ligne}
+        <li>{court(ligne.quand.slice(0, 10))}, {ligne.texte}</li>
+      {:else}<li>Aucune modification.</li>{/each}
+    </ul>
+  {/if}
+</dialog>

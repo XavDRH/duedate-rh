@@ -3,6 +3,8 @@
   import { registerSW } from 'virtual:pwa-register';
   import { magasin } from '../application/magasin.svelte';
   import { donneesVides } from '../donnees/modele';
+  import Echeances from './Echeances.svelte';
+  import Annonce from './Annonce.svelte';
 
   let vue = $state('Échéances');
   type Installation = Event & { prompt(): Promise<void> };
@@ -28,12 +30,7 @@
     const masquer = () => installation = null;
     window.addEventListener('beforeinstallprompt', proposer);
     window.addEventListener('appinstalled', masquer);
-    const verifier = () => formulaireOuvert = !!document.querySelector('form:not([hidden])');
-    const observateur = new MutationObserver(verifier);
-    observateur.observe(document.body, { childList: true, subtree: true, attributeFilter: ['hidden'] });
-    verifier();
     return () => {
-      observateur.disconnect();
       window.removeEventListener('beforeinstallprompt', proposer);
       window.removeEventListener('appinstalled', masquer);
     };
@@ -122,21 +119,15 @@
       </section>
     </div>
   {:else}
-    <div class="tete"><h1>{vue}</h1></div>
-    <div class="carte">
-      {#if vue === 'Échéances'}
-        <p>{magasin.donnees.echeances.length ? 'Le détail des échéances sera disponible prochainement.' : 'Aucune échéance pour l’instant.'}</p>
-      {:else}
-        <p>{magasin.donnees.personnes.length ? 'La liste des personnes sera disponible prochainement.' : 'Aucune personne enregistrée.'}</p>
-      {/if}
+    <div hidden={vue !== 'Échéances'}>
+      <Echeances bind:formulaireOuvert />
     </div>
+    {#if vue === 'Personnes'}
+      <div class="tete"><h1>{vue}</h1></div>
+      <div class="carte">
+        <p>{magasin.donnees.personnes.length ? 'La liste des personnes sera disponible prochainement.' : 'Aucune personne enregistrée.'}</p>
+      </div>
+    {/if}
   {/if}
 </main>
-{#if magasin.message}
-  <div class="annonce" role="status">
-    {magasin.message}
-    {#if magasin.peutAnnuler}
-      <button disabled={lecture} onclick={magasin.annuler}>Annuler</button>
-    {/if}
-  </div>
-{/if}
+<Annonce {formulaireOuvert} />
