@@ -2,6 +2,7 @@ import { lireDonnees, type Donnees } from './modele';
 
 export interface LienCopie {
   fichier: FileSystemFileHandle; cle: CryptoKey; sel: Uint8Array; modifieLe: number | null;
+  empreinte?: string | null; // Absente des liens enregistrés avant la prise en charge de OneDrive.
 }
 
 export interface Memoire {
@@ -48,7 +49,8 @@ export async function ouvrirMemoire(nom = 'duedate-rh'): Promise<Memoire> {
     // ponytail: tout le suivi est réécrit à chaque modification ; passer à une table par type si l'enregistrement dépasse 100 ms.
     ecrire: d => ecrire(table => table.put(d, 'suivi')),
     async lireLien() {
-      return (await lire('lien'))[0] as LienCopie ?? null;
+      const lien = (await lire('lien'))[0] as LienCopie | undefined;
+      return lien ? { ...lien, empreinte: lien.empreinte ?? null } : null;
     },
     ecrireLien: lien => ecrire(table => lien ? table.put(lien, 'lien') : table.delete('lien')),
     async securite() {

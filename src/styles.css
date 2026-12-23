@@ -1,0 +1,62 @@
+:root{
+  --encre:#1c2742; --encre-2:#54607a; --page:#e9f0ee; --feuille:#fff; --trait:#cfdbd7;
+  --classeur:#1a6350; --classeur-fonce:#114739; --classeur-pale:#d5e8e1;
+  --chemise:#f4c63d; --chemise-pale:#fdf1c9; --carmin:#b0213b; --carmin-pale:#fbe3e6;
+  --titre:"Bricolage Grotesque Variable","Segoe UI",sans-serif; --texte:"Atkinson Hyperlegible Next Variable","Segoe UI",sans-serif;
+  --rayon:10px;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--page);color:var(--encre);font:400 1rem/1.45 var(--texte);min-height:100vh}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--classeur);outline-offset:2px;border-radius:6px}
+h1,h2,h3{font-family:var(--titre);margin:0;line-height:1.1;letter-spacing:-.015em;text-wrap:balance}
+
+/* Barre du haut */
+.barre{background:var(--classeur);color:#fff;display:flex;align-items:center;gap:1.75rem;padding:0 1.75rem;min-height:60px;flex-wrap:wrap}
+.barre :focus-visible{outline-color:var(--chemise)}
+.marque{font:700 1.25rem var(--titre);letter-spacing:-.02em;white-space:nowrap}
+.marque span{color:var(--chemise)}
+.onglets{display:flex;align-self:flex-end;gap:.25rem}
+.onglet{border:0;background:transparent;color:#fff;padding:.7rem 1.15rem;border-radius:10px 10px 0 0;font-weight:600}
+.onglet:hover{background:var(--classeur-fonce)}
+.onglet[aria-current=page]{background:var(--page);color:var(--encre)}
+.copie{margin-left:auto;display:flex;align-items:center;gap:.55rem;font-size:.925rem;background:transparent;border:0;color:#fff;padding:.4rem .6rem;border-radius:8px}
+.copie i{width:10px;height:10px;border-radius:50%;background:#8fe0b9}
+.copie.coupee{background:var(--chemise);color:var(--encre);font-weight:600}
+
+main{max-width:1240px;margin:0 auto;padding:1.75rem 1.75rem 5rem}
+.tete{display:flex;align-items:flex-end;gap:1.5rem;justify-content:space-between;flex-wrap:wrap;margin-bottom:1.4rem}
+.tete h1{font-size:clamp(1.7rem,3vw,2.35rem);font-weight:700}
+.tete p{margin:.4rem 0 0;color:var(--encre-2)}
+.bouton{border:1px solid var(--classeur);background:var(--classeur);color:#fff;border-radius:8px;padding:.6rem 1.05rem;font-weight:600;white-space:nowrap}
+.bouton:hover{background:var(--classeur-fonce)}
+.bouton.leger{background:var(--feuille);color:var(--classeur);border-color:var(--trait)}
+.bouton.leger:hover{border-color:var(--classeur);background:var(--classeur-pale)}
+/* Premier lancement */
+.accueil{max-width:900px;margin:3vh auto 0;display:grid;gap:1.6rem}
+.accueil h1{font-size:clamp(2rem,4.5vw,3.1rem);font-weight:700;max-width:16ch}
+.accueil>p{font-size:1.13rem;max-width:56ch;margin:0;color:var(--encre-2)}
+.carte{background:var(--feuille);border-radius:var(--rayon);padding:1.6rem;display:flex;flex-direction:column;align-items:flex-start;gap:.7rem}
+.carte p{margin:0 0 .5rem;color:var(--encre-2)}
+.carte h2{font-size:1.35rem}
+.carte .bouton{margin-top:auto}
+
+.annonce{position:fixed;left:50%;bottom:4.2rem;transform:translateX(-50%);background:var(--encre);color:#fff;border-radius:10px;padding:.75rem 1.1rem;display:flex;gap:1.1rem;align-items:center;box-shadow:0 8px 28px rgb(28 39 66/.3)}
+.annonce button{border:0;background:none;color:var(--chemise);font-weight:700;padding:.1rem .3rem}
+
+.bandeau{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:1rem;background:var(--chemise-pale);padding:.75rem 1rem}
+button:disabled{cursor:default;background:var(--trait);color:var(--encre);border-color:transparent}
+.marque+.installer{margin-left:auto}
+.annonce :focus-visible{outline-color:var(--chemise)}
+@media(max-width:900px){
+  main{padding:1.2rem 1rem 6rem}
+  .barre{padding:.5rem 1rem 0;gap:.6rem 1rem}
+  .barre:has(.marque:last-child),.barre:has(.marque+.installer){padding-bottom:.5rem}
+  .copie{order:2}
+  .onglets{order:3;width:100%}
+  .annonce{width:100%;bottom:0;border-radius:0;justify-content:space-between}
+  .carte{padding:1.2rem}
+  .bouton{white-space:normal}
+}

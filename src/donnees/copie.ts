@@ -23,6 +23,15 @@ export async function lireCopie(f: File, motDePasse: string): Promise<Donnees> {
   return dechiffrer(await f.text(), motDePasse);
 }
 
+function empreinte(texte: string): string | null {
+  try {
+    const copie = JSON.parse(texte);
+    return copie.format === 'duedate-rh' && copie.version === 1 ? copie.iv : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function ecrireCopie(d: Donnees, lien: LienCopie): Promise<{ etat: EtatCopie; lien: LienCopie }> {
   const { fichier, cle, sel, modifieLe } = lien;
   let flux: FileSystemWritableFileStream | undefined;
@@ -32,7 +41,8 @@ export async function ecrireCopie(d: Donnees, lien: LienCopie): Promise<{ etat: 
 
     const texte = await chiffrer(d, cle, sel);
     const avant = await fichier.getFile();
-    if (modifieLe === null ? avant.size !== 0 : avant.lastModified !== modifieLe)
+    if (modifieLe === null ? avant.size !== 0 : avant.lastModified !== modifieLe
+      && (!lien.empreinte || empreinte(await avant.text()) !== lien.empreinte))
       return { etat: { type: 'interrompue', raison: 'modifiee-ailleurs' }, lien };
 
     flux = await fichier.createWritable();
@@ -40,7 +50,8 @@ export async function ecrireCopie(d: Donnees, lien: LienCopie): Promise<{ etat: 
     await flux.close();
     flux = undefined;
     const { lastModified } = await fichier.getFile();
-    return { etat: { type: 'a-jour', quand: new Date(lastModified).toISOString() }, lien: { ...lien, modifieLe: lastModified } };
+    return { etat: { type: 'a-jour', quand: new Date(lastModified).toISOString() },
+      lien: { ...lien, modifieLe: lastModified, empreinte: empreinte(texte) } };
   } catch (erreur) {
     try { await flux?.abort(); } catch { /* Le navigateur a déjà pu fermer le flux. */ }
     const nom = erreur instanceof Error ? erreur.name : '';

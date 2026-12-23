@@ -84,3 +84,28 @@ test.each(['write', 'close'] as const)('abandon du flux après échec de %s', as
   expect(flux.abort).toHaveBeenCalledOnce();
   expect(fichier.contenu).toBe('original');
 });
+
+test('OneDrive peut changer la date sans changer la copie', async () => {
+  const { fichier, lien } = fichierMemoire();
+  const premiere = await ecrireCopie(d, lien);
+  expect(premiere.lien.empreinte).toBe(JSON.parse(fichier.contenu).iv);
+  fichier.date++;
+  const seconde = await ecrireCopie(d, premiere.lien);
+  expect(seconde.etat.type).toBe('a-jour');
+  expect(seconde.lien.empreinte).toBe(JSON.parse(fichier.contenu).iv);
+  expect(seconde.lien.empreinte).not.toBe(premiere.lien.empreinte);
+  expect(seconde.lien.modifieLe).toBe(fichier.date);
+});
+
+test('une autre copie ou un fichier illisible après changement de date reste intact', async () => {
+  const { fichier, lien } = fichierMemoire();
+  const premiere = await ecrireCopie(d, lien);
+  await ecrireCopie(d, premiere.lien);
+  for (const contenu of [fichier.contenu, 'inconnu', '']) {
+    fichier.contenu = contenu;
+    const resultat = await ecrireCopie(d, premiere.lien);
+    expect(resultat.etat).toEqual({ type: 'interrompue', raison: 'modifiee-ailleurs' });
+    expect(fichier.contenu).toBe(contenu);
+  }
+  expect(fichier.createWritable).toHaveBeenCalledTimes(2);
+});
