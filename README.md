@@ -27,6 +27,12 @@ Les grandes entreprises ont un SIRH. Beaucoup de PME ont un tableur, un agenda e
 - Il est prévu pour une personne à la fois, sous Windows, avec Edge ou Chrome. Avec Firefox ou Safari, la copie se fait à la main.
 - Mot de passe de la copie perdu : elle est illisible, sans recours.
 
+## Limite de responsabilité
+
+DueDate RH est un outil gratuit, fourni en l'état et sans garantie. Il est utilisé sous la seule responsabilité de son utilisateur, à qui il revient de vérifier les dates et les règles avant toute décision.
+
+Dans les limites permises par la loi, Xavier Massy ne pourra en aucun cas être tenu responsable d'une erreur générée par cet outil, ni de ses conséquences : date fausse, échéance manquée, règle inexacte ou dépassée, perte de données.
+
 ## Donner son avis
 
 Une règle fausse, un écran peu clair, une idée ? Écrivez à [linkedXav@gmail.com](mailto:linkedXav@gmail.com?subject=Mon%20avis%20sur%20DueDate%20RH) ou [ouvrez un sujet](https://github.com/XavDRH/duedate-rh/issues), sans jamais citer de salarié.
